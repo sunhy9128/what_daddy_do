@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { PanResponder, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { PanResponder, StyleSheet, Text, TouchableOpacity, View, type ViewProps } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { MAX_FONT_SCALE, radius, spacing, typography } from '../../styles/tokens';
 
@@ -83,7 +83,7 @@ export function useFlatPageSwipe({
   page: number;
   pageCount: number;
   onChange: (page: number) => void;
-}) {
+}): Partial<ViewProps> {
   return useMemo(() => {
     if (!enabled || pageCount <= 1) return {};
     return PanResponder.create({
