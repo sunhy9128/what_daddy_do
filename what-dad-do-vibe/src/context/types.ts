@@ -1,9 +1,9 @@
 /**
- * 共享类型 - AppContext / 4 个子 hook 共同依赖
+ * 共享类型 - AppContext / 各子 hook 共同依赖
  */
 import type { PregnancyStage } from '../lib/stages';
 import type { HospitalLocation } from '../lib/supabase';
-import { calculateStageFromDueDate, calculateBirthAge } from '../lib/stages';
+import { calculateBabyStatus } from '../lib/stages';
 
 export interface Task {
   id: string;
@@ -19,14 +19,6 @@ export interface Task {
   dailyDate?: string;
   streakCount: number;
   lastCheckinDate?: string;
-}
-
-export interface UserRecord {
-  id: string;
-  title: string;
-  content: string;
-  isPrivate: boolean;
-  createdAt: string;
 }
 
 export interface UrgentNote {
@@ -52,7 +44,6 @@ export interface Baby {
 export interface AppState {
   stage: PregnancyStage;
   tasks: Task[];
-  records: UserRecord[];
   urgentNotes: UrgentNote[];
   babies: Baby[];
   currentBabyId: string | null;
@@ -68,9 +59,6 @@ export type AppAction =
   | { type: 'TOGGLE_TASK'; payload: string }
   | { type: 'UPDATE_TASK'; payload: { id: string; updates: Partial<Task> } }
   | { type: 'DELETE_TASK'; payload: string }
-  | { type: 'SET_RECORDS'; payload: UserRecord[] }
-  | { type: 'ADD_RECORD'; payload: UserRecord }
-  | { type: 'DELETE_RECORD'; payload: string }
   | { type: 'SET_URGENT_NOTES'; payload: UrgentNote[] }
   | { type: 'ADD_URGENT_NOTE'; payload: UrgentNote }
   | { type: 'REMOVE_URGENT_NOTE'; payload: string }
@@ -85,7 +73,6 @@ export type AppAction =
 export const initialState: AppState = {
   stage: 'preconception',
   tasks: [],
-  records: [],
   urgentNotes: [],
   babies: [],
   currentBabyId: null,
@@ -124,12 +111,6 @@ export function reducer(state: AppState, action: AppAction): AppState {
           task.id === action.payload.id ? { ...task, ...action.payload.updates } : task
         ),
       };
-    case 'SET_RECORDS':
-      return { ...state, records: action.payload };
-    case 'ADD_RECORD':
-      return { ...state, records: [action.payload, ...state.records] };
-    case 'DELETE_RECORD':
-      return { ...state, records: state.records.filter(record => record.id !== action.payload) };
     case 'SET_URGENT_NOTES':
       return { ...state, urgentNotes: action.payload };
     case 'ADD_URGENT_NOTE':
