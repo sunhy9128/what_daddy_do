@@ -223,6 +223,8 @@ export function ToolGrid({ tools, currentStage, onToolPress, onAddTool, onRemove
       flexDirection: 'row',
       flexWrap: 'wrap',
       marginHorizontal: -spacing.xs,
+      // Web 上 zIndex 需要配合 position 才生效，否则 dismissOverlay 会盖住删除按钮
+      position: 'relative',
       zIndex: 2,
     },
     gridItem: {
