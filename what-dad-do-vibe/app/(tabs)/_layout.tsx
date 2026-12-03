@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Tabs } from 'expo-router';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthGuard } from '../../src/components/AuthGuard';
@@ -34,6 +34,7 @@ const BAR_BASE_HEIGHT = 56;
 export default function TabLayout() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   // 自定义高度会覆盖 React Navigation 自带的 insets.bottom 计算，
   // 必须手动把底部安全区加进来，否则 edge-to-edge / 手势条机型上图标被顶出屏幕。
   const bottomInset = insets.bottom > 0 ? insets.bottom : spacing.xs;
@@ -97,8 +98,22 @@ export default function TabLayout() {
     <AuthGuard>
       <Tabs screenOptions={({ route }) => ({
         headerShown: false,
-        // 内容区切换动画：淡入淡出
-        animation: 'fade',
+        // 内容区切换动画：左右滑入
+        animation: 'shift',
+        transitionSpec: {
+          animation: 'timing',
+          config: { duration: 260, easing: Easing.out(Easing.cubic) },
+        },
+        sceneStyleInterpolator: ({ current }: { current: { progress: Animated.Value } }) => ({
+          sceneStyle: {
+            transform: [{
+              translateX: current.progress.interpolate({
+                inputRange: [-1, 0, 1],
+                outputRange: [-width, 0, width],
+              }),
+            }],
+          },
+        }),
         tabBarShowLabel: false,
         tabBarAllowFontScaling: false,
         tabBarActiveTintColor: colors.accent,
