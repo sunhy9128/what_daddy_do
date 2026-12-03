@@ -1,10 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  loadActiveTools as serviceLoadActiveTools,
+  saveActiveTools as serviceSaveActiveTools,
+  StoredToolInstance,
+} from './activeToolsService';
 
 // =============================================================
 // 多宝宝架构: 命名空间化 + 双键懒迁移
 //
 // 规则:
-//   - user-level key 不变 (e.g. ACTIVE_TOOLS_<userId>)
+//   - user-level key 不变 (e.g. user_tools_<userId>)
 //   - baby-level key = `<base>_<userId>_<babyId>` (e.g. feeding_records_<uid>_<bid>)
 //   - 读函数先查新 key，未命中读旧 key `<base>_<userId>` 并写回新 key
 //   - 旧 key 保留不删，兜底用
@@ -21,7 +26,7 @@ const KEYS = {
   DAD_PREP:              (userId: string, babyId: string) => `dad_prep_${userId}_${babyId}`,
 
   // user-level: 跨宝宝共享
-  ACTIVE_TOOLS:          (userId: string) => `user_tools_${userId}`,
+  // 注意：active tools 的 key 由 activeToolsService 统一定义，此处不再重复维护
   CURRENT_BABY:          (userId: string) => `current_baby_${userId}`,
   ONBOARDING_COMPLETED:  (userId: string) => `onboarding_completed_${userId}`,
   NOTIFICATION_CONFIG:   (userId: string) => `notification_config_${userId}`,
@@ -65,23 +70,18 @@ async function saveBabyScoped<T>(newKey: string, value: T): Promise<void> {
 
 // =============================================================
 // 工具实例（user-level, 不变）
+// 读写统一委托给 activeToolsService：串行化写入 + 初始化抑制窗口，
+// 避免 onboarding 的整体替换被首页陈旧 state 覆盖。
 // =============================================================
-export interface StoredToolInstance {
-  instanceId: string;
-  toolId: string;
-}
+export type { StoredToolInstance } from './activeToolsService';
+export { initializeActiveTools } from './activeToolsService';
 
 export async function loadActiveTools(userId: string): Promise<StoredToolInstance[]> {
-  try {
-    const json = await AsyncStorage.getItem(KEYS.ACTIVE_TOOLS(userId));
-    return json ? JSON.parse(json) : [];
-  } catch {
-    return [];
-  }
+  return serviceLoadActiveTools(userId);
 }
 
 export async function saveActiveTools(userId: string, tools: StoredToolInstance[]): Promise<void> {
-  try { await AsyncStorage.setItem(KEYS.ACTIVE_TOOLS(userId), JSON.stringify(tools)); } catch (e) { console.error('saveActiveTools failed', e); }
+  return serviceSaveActiveTools(userId, tools);
 }
 
 // =============================================================

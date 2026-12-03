@@ -20,7 +20,7 @@ import { useColors } from '../src/context/ThemeContext';
 import { spacing, typography, radius, MAX_FONT_SCALE } from '../src/styles/tokens';
 import { AVAILABLE_TOOLS } from '../src/components/tools/registry';
 import { ToolDefinition } from '../src/components/tools/ToolBase';
-import { saveActiveTools, saveOnboardingCompleted, StoredToolInstance } from '../src/lib/storage';
+import { initializeActiveTools, saveOnboardingCompleted, StoredToolInstance } from '../src/lib/storage';
 
 // 默认勾选的 3 个工具 id（按阶段过滤）
 const DEFAULT_PICKED_IDS = ['prenatal-timeline', 'food-safety', 'hospital-bag'];
@@ -300,7 +300,8 @@ export default function OnboardingScreen() {
           instanceId: `tool-onboard-${idx}-${Date.now()}`,
           toolId,
         }));
-        await saveActiveTools(user.id, tools);
+        // 整体替换：带抑制窗口，防止首页挂载时的陈旧 state 覆盖本次选择
+        await initializeActiveTools(user.id, tools);
       }
       router.replace('/(tabs)');
     } catch (e) {

@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { getVaccines, getUserVaccinations } from '../../lib/api';
-import { Vaccine, VaccineDose, UserVaccination } from '../../lib/supabase';
+import { Vaccine, VaccineDose } from '../../lib/supabase';
 import { useColors } from '../../context/ThemeContext';
 import { useApp } from '../../context/AppContext';
 import { radius, spacing, typography } from '../../styles/tokens';
 import { LoadingDot } from './ToolBase';
+import { useVaccineData } from './useVaccineData';
 
 const NAME_W = 50; // 疫苗名称列宽度
 const PAD_CTX = 56; // Toolbar padding(16*2) + ToolBase body padding(12*2)
@@ -23,37 +23,11 @@ export function VaccineCalendar({ userId, expanded }: { userId: string; babyGend
   const { state } = useApp();
   const { width: screenW } = useWindowDimensions();
   const chartW = Math.max(180, Math.min(300, screenW - PAD_CTX - NAME_W));
-  const [vaccines, setVaccines] = useState<(Vaccine & { doses: VaccineDose[] })[]>([]);
-  const [userVax, setUserVax] = useState<Map<number, UserVaccination>>(new Map());
+  const { vaccines, userVax, loading } = useVaccineData(userId, state.currentBabyId);
   const [periodIndex, setPeriodIndex] = useState(0);
   const [showFree, setShowFree] = useState(true);
   const [showPaid, setShowPaid] = useState(true);
   const [showDone, setShowDone] = useState(true);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!userId) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    (async () => {
-      try {
-        const [vaxList, userVaxList] = await Promise.all([
-          getVaccines(),
-          getUserVaccinations(userId, state.currentBabyId!),
-        ]);
-        setVaccines(vaxList);
-        const map = new Map<number, UserVaccination>();
-        userVaxList.forEach(v => map.set(v.dose_id, v));
-        setUserVax(map);
-      } catch (err) {
-        console.error('Failed to load vaccine data:', err);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [userId, state.currentBabyId]);
 
   const period = PERIODS[periodIndex];
   const periodDoses = useMemo(() => {
