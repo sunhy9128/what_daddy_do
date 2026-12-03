@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Tabs } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthGuard } from '../../src/components/AuthGuard';
@@ -56,14 +56,39 @@ export default function TabLayout() {
 }), [colors, bottomInset]);
 
   function TabIcon({ routeName, color, size, focused }: { routeName: string; color: string; size: number; focused: boolean }) {
+    const scale = useRef(new Animated.Value(1)).current;
+
+    useEffect(() => {
+      if (!focused) {
+        scale.setValue(1);
+        return;
+      }
+      Animated.sequence([
+        Animated.timing(scale, {
+          toValue: 1.28,
+          duration: 140,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(scale, {
+          toValue: 1,
+          duration: 220,
+          easing: Easing.out(Easing.back(1.4)),
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }, [focused, scale]);
+
     return (
       <View style={styles.iconWrapper}>
-        <Ionicons
-          name={focused ? tabIconsActive[routeName] : tabIcons[routeName]}
-          size={focused ? size + 2 : size}
-          color={color}
-          allowFontScaling={false}
-        />
+        <Animated.View style={{ transform: [{ scale }] }}>
+          <Ionicons
+            name={focused ? tabIconsActive[routeName] : tabIcons[routeName]}
+            size={focused ? size + 2 : size}
+            color={color}
+            allowFontScaling={false}
+          />
+        </Animated.View>
       </View>
     );
   }
