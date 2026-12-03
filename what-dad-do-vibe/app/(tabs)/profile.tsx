@@ -9,7 +9,7 @@ import { useAuth } from '../../src/context/AuthContext';
 import { useApp } from '../../src/context/AppContext';
 import { useColors, useTheme } from '../../src/context/ThemeContext';
 import { Card } from '../../src/components/atoms';
-import { calculateStageFromDueDate, calculateBirthAge } from '../../src/lib/stages';
+import { calculateBabyStatus } from '../../src/lib/stages';
 import { spacing, radius, typography, MAX_FONT_SCALE } from '../../src/styles/tokens';
 import { loadNotificationConfig, saveNotificationConfig, NotificationConfig } from '../../src/lib/storage';
 import { requestNotificationPermissions, scheduleDailyCheckinReminder, cancelAllNotifications } from '../../src/lib/notifications';
@@ -352,9 +352,8 @@ export default function ProfileScreen() {
                   getItemLayout={(_, index) => ({ length: STEP_WIDTH, offset: STEP_WIDTH * index, index })}
                   renderItem={({ item }) => {
                 const cardWidth = CARD_WIDTH;
-                const calc = calculateStageFromDueDate(item.dueDate);
+                const calc = calculateBabyStatus(item.dueDate, item.birthDate);
                 const isPostpartum = calc.stage === 'postpartum';
-                const birthAgeLabel = isPostpartum ? calculateBirthAge(item.dueDate, item.birthDate) : '';
 
                 if (isPostpartum) {
                   return (
@@ -383,10 +382,12 @@ export default function ProfileScreen() {
                               <Text style={styles.babyInfoText}>出生日期：{item.birthDate}</Text>
                             </View>
                           )}
-                          <View style={styles.babyInfoRow}>
-                            <Ionicons name="time-outline" size={14} color={colors.warning} />
-                            <Text style={styles.babyInfoText}>宝宝 {birthAgeLabel}</Text>
-                          </View>
+                          {calc.birthAgeLabel !== '' && (
+                            <View style={styles.babyInfoRow}>
+                              <Ionicons name="time-outline" size={14} color={colors.warning} />
+                              <Text style={styles.babyInfoText}>宝宝 {calc.birthAgeLabel}</Text>
+                            </View>
+                          )}
                           <View style={styles.babyTagRow}>
                             <View style={styles.babyTag}><Text style={styles.babyTagText}>{item.gender === 'girl' ? '女宝' : item.gender === 'boy' ? '男宝' : '未知'}</Text></View>
                             <View style={[styles.babyTag, { backgroundColor: colors.warningSurface }]}><Text style={[styles.babyTagText, { color: colors.warning }]}><Ionicons name="gift-outline" size={12} color={colors.warning} /> {item.birthDate || item.dueDate}</Text></View>

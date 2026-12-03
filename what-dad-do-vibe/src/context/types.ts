@@ -146,16 +146,16 @@ export function reducer(state: AppState, action: AppAction): AppState {
       }
       const activeNow = nextBabies.filter(b => !b.is_archived);
       const effectiveBaby = nextBabies.find(b => b.id === nextCurrent) ?? activeNow[0];
-      const stage: PregnancyStage = effectiveBaby?.dueDate
-        ? calculateStageFromDueDate(effectiveBaby.dueDate).stage
-        : 'preconception';
-      const weeksPregnant = effectiveBaby?.dueDate
-        ? calculateStageFromDueDate(effectiveBaby.dueDate).weeksPregnant
-        : 0;
-      const birthAgeLabel = stage === 'postpartum' && effectiveBaby
-        ? calculateBirthAge(effectiveBaby.dueDate, effectiveBaby.birthDate)
-        : '';
-      return { ...state, babies: nextBabies, currentBabyId: nextCurrent, stage, weeksPregnant, birthAgeLabel };
+      // 统一由 stages.ts 派生，birthDate 未落库时 birthAgeLabel 为空
+      const status = calculateBabyStatus(effectiveBaby?.dueDate, effectiveBaby?.birthDate);
+      return {
+        ...state,
+        babies: nextBabies,
+        currentBabyId: nextCurrent,
+        stage: status.stage,
+        weeksPregnant: status.weeksPregnant,
+        birthAgeLabel: status.birthAgeLabel,
+      };
     }
     case 'REORDER_BABIES': {
       const map = new Map(state.babies.map(b => [b.id, b]));

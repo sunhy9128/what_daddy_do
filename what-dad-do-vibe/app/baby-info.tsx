@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useApp } from '../src/context/AppContext';
-import { calculateStageFromDueDate, calculateBirthAge } from '../src/lib/stages';
+import { calculateBabyStatus } from '../src/lib/stages';
 import { useColors, useTheme } from '../src/context/ThemeContext';
 import { spacing, radius, typography, shadows, MAX_FONT_SCALE } from '../src/styles/tokens';
 import { DatePicker } from '../src/components/DatePicker';
@@ -20,9 +20,11 @@ export default function BabyInfoScreen() {
     ? state.babies.find(b => b.id === babyId)
     : mode === 'new' ? null : state.babies[0];
   // 阶段按 URL 指定的宝宝计算，不能用全局 state.stage（那是当前激活宝宝的）
-  const babyStage = existingBaby?.dueDate ? calculateStageFromDueDate(existingBaby.dueDate) : null;
-  const isPostpartum = babyStage?.stage === 'postpartum';
-  const birthAgeLabel = existingBaby?.dueDate ? calculateBirthAge(existingBaby.dueDate, existingBaby.birthDate) : '';
+  const babyStatus = existingBaby
+    ? calculateBabyStatus(existingBaby.dueDate, existingBaby.birthDate)
+    : null;
+  const babyStage = babyStatus;
+  const isPostpartum = babyStatus?.stage === 'postpartum';
 
   const [dueDate, setDueDate] = useState(existingBaby?.dueDate || new Date().toISOString().split('T')[0]);
   // 备孕中模式（仅新增时可用）
@@ -295,7 +297,7 @@ export default function BabyInfoScreen() {
             <View style={styles.infoRow}>
               <Ionicons name="time-outline" size={16} color={colors.warning} />
               <Text style={styles.infoLabel}>宝宝</Text>
-              <Text style={styles.infoValue}>{birthAgeLabel || '未记录'}</Text>
+              <Text style={styles.infoValue}>{babyStatus?.birthAgeLabel || '未记录'}</Text>
             </View>
             <View style={styles.infoRow}>
               <Ionicons name="calendar-outline" size={16} color={colors.warning} />

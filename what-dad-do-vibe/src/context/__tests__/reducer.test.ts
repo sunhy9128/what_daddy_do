@@ -30,14 +30,6 @@ interface Task {
   lastCheckinDate?: string;
 }
 
-interface UserRecord {
-  id: string;
-  title: string;
-  content: string;
-  isPrivate: boolean;
-  createdAt: string;
-}
-
 interface UrgentNote {
   id: string;
   content: string;
@@ -59,7 +51,6 @@ interface Baby {
 interface AppState {
   stage: PregnancyStage;
   tasks: Task[];
-  records: UserRecord[];
   urgentNotes: UrgentNote[];
   babies: Baby[];
   currentBabyId: string | null;
@@ -75,9 +66,6 @@ type Action =
   | { type: 'TOGGLE_TASK'; payload: string }
   | { type: 'UPDATE_TASK'; payload: { id: string; updates: Partial<Task> } }
   | { type: 'DELETE_TASK'; payload: string }
-  | { type: 'SET_RECORDS'; payload: UserRecord[] }
-  | { type: 'ADD_RECORD'; payload: UserRecord }
-  | { type: 'DELETE_RECORD'; payload: string }
   | { type: 'SET_URGENT_NOTES'; payload: UrgentNote[] }
   | { type: 'ADD_URGENT_NOTE'; payload: UrgentNote }
   | { type: 'REMOVE_URGENT_NOTE'; payload: string }
@@ -92,7 +80,6 @@ type Action =
 const initialState: AppState = {
   stage: 'preconception',
   tasks: [],
-  records: [],
   urgentNotes: [],
   babies: [],
   currentBabyId: null,
@@ -129,12 +116,6 @@ function reducer(state: AppState, action: Action): AppState {
           task.id === action.payload.id ? { ...task, ...action.payload.updates } : task
         ),
       };
-    case 'SET_RECORDS':
-      return { ...state, records: action.payload };
-    case 'ADD_RECORD':
-      return { ...state, records: [action.payload, ...state.records] };
-    case 'DELETE_RECORD':
-      return { ...state, records: state.records.filter(record => record.id !== action.payload) };
     case 'SET_URGENT_NOTES':
       return { ...state, urgentNotes: action.payload };
     case 'ADD_URGENT_NOTE':
@@ -225,7 +206,6 @@ describe('RESET action', () => {
     const dirtyState: AppState = {
       ...initialState,
       tasks: [makeTask('t1')],
-      records: [{ id: 'r1', title: 'r', content: 'c', isPrivate: false, createdAt: '2026-06-15' }],
       babies: [makeBaby('b1')],
       currentBabyId: 'b1',
       stage: 'third',
@@ -235,7 +215,6 @@ describe('RESET action', () => {
     };
     const next = reducer(dirtyState, { type: 'RESET' });
     expect(next.tasks).toEqual([]);
-    expect(next.records).toEqual([]);
     expect(next.babies).toEqual([]);
     expect(next.currentBabyId).toBeNull();
     expect(next.stage).toBe('preconception');
