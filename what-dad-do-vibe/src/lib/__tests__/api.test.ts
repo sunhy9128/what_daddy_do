@@ -316,32 +316,89 @@ describe('getBabies / createBaby / updateBaby / archiveBaby / unarchiveBaby / re
 });
 
 // ============================================================
-// Vaccines
+// 静态内容：代码单源，不再访问 Supabase
 // ============================================================
-describe('Vaccines', () => {
-  it('getVaccines 合并 vaccines + vaccine_doses', async () => {
-    // 该函数调两次 from：vaccines 和 vaccine_doses
-    // 我们让两次都返回预置数据
-    // 第一次 from('vaccines') 返回带 doses 的对象
-    // 第二次 from('vaccine_doses') 返回 doses 列表
-    mockSupabase.__setTableResponse("vaccines", [
-      { id: 1, name: '乙肝', disease: '乙肝', category: '免费', total_doses: 3, notes: null },
-      { id: 2, name: '卡介', disease: '结核', category: '免费', total_doses: 1, notes: null },
-    ]);
-    const vaccinesBuilder = mockSupabase.__getLastBuilderForTable("vaccines");
-    mockSupabase.__setTableResponse("vaccine_doses", [
-      { id: 10, vaccine_id: 1, dose_number: 1, min_age_months: 0, max_age_months: null, min_interval_days: 0, notes: null },
-      { id: 11, vaccine_id: 1, dose_number: 2, min_age_months: 1, max_age_months: null, min_interval_days: 28, notes: null },
-      { id: 12, vaccine_id: 2, dose_number: 1, min_age_months: 0, max_age_months: null, min_interval_days: 0, notes: null },
-    ]);
+describe('static content APIs', () => {
+  it('getVaccines 返回完整疫苗与剂次，不查 DB', async () => {
     const result = await api.getVaccines();
-    const dosesBuilder = mockSupabase.__getLastBuilderForTable("vaccine_doses");
 
-    expect(mockSupabase.from).toHaveBeenCalledWith('vaccines');
-    expect(mockSupabase.from).toHaveBeenCalledWith('vaccine_doses');
-    expect(result).toHaveLength(2);
-    expect(result[0].doses).toHaveLength(2);
-    expect(result[1].doses).toHaveLength(1);
+    expect(mockSupabase.from).not.toHaveBeenCalled();
+    expect(result).toHaveLength(17);
+    expect(result[0].name).toBe('乙肝疫苗');
+    expect(result[0].doses).toHaveLength(3);
+    expect(result.every(v => v.doses.every(d => d.vaccine_id === v.id))).toBe(true);
+  });
+
+  it('getPresetItems 按 period 筛选并排序，不查 DB', async () => {
+    const result = await api.getPresetItems('third');
+
+    expect(mockSupabase.from).not.toHaveBeenCalled();
+    expect(result.length).toBeGreaterThan(0);
+    expect(result.every(item => item.period === 'third')).toBe(true);
+    expect(result.map(item => item.sort_order)).toEqual(
+      [...result.map(item => item.sort_order)].sort((a, b) => a - b)
+    );
+  });
+
+  it('getPresetItemsByPeriods 只返回指定阶段，不查 DB', async () => {
+    const result = await api.getPresetItemsByPeriods(['first', 'second']);
+
+    expect(mockSupabase.from).not.toHaveBeenCalled();
+    expect(result.length).toBeGreaterThan(0);
+    expect(result.every(item => ['first', 'second'].includes(item.period))).toBe(true);
+  });
+
+  it('getPsychologicalSupport 只返回已发布内容，不查 DB', async () => {
+    const result = await api.getPsychologicalSupport('first');
+
+    expect(mockSupabase.from).not.toHaveBeenCalled();
+    expect(result.length).toBeGreaterThan(0);
+    expect(result.every(item => item.is_published && item.period === 'first')).toBe(true);
+  });
+
+  it('getPsychologicalSupportByPeriods 只返回指定阶段，不查 DB', async () => {
+    const result = await api.getPsychologicalSupportByPeriods(['third', 'postpartum']);
+
+    expect(mockSupabase.from).not.toHaveBeenCalled();
+    expect(result.length).toBeGreaterThan(0);
+    expect(result.every(item => ['third', 'postpartum'].includes(item.period))).toBe(true);
+  });
+
+  it('getFoodSafety 返回完整食物安全清单，不查 DB', async () => {
+    const result = await api.getFoodSafety();
+
+    expect(mockSupabase.from).not.toHaveBeenCalled();
+    expect(result).toHaveLength(165);
+    expect(result.map(item => item.sort_order)).toEqual(
+      [...result.map(item => item.sort_order)].sort((a, b) => a - b)
+    );
+  });
+
+  it('getWellChildVisits / getAllCheckupItems 返回完整儿保参考数据，不查 DB', async () => {
+    const [visits, items] = await Promise.all([
+      api.getWellChildVisits(),
+      api.getAllCheckupItems(),
+    ]);
+
+    expect(mockSupabase.from).not.toHaveBeenCalled();
+    expect(visits).toHaveLength(13);
+    expect(items).toHaveLength(117);
+    const visitIds = new Set(visits.map(v => v.id));
+    expect(items.every(item => visitIds.has(item.visit_id))).toBe(true);
+  });
+});
+
+// ============================================================
+// 用户数据 API：仍走 Supabase
+// ============================================================
+describe('user data APIs still use Supabase', () => {
+  it('getUserVaccinations 按 user_id / baby_id 过滤', async () => {
+    mockSupabase.__setTableResponse('user_vaccinations', []);
+    await api.getUserVaccinations('u1', 'b1');
+    const builder = mockSupabase.__getLastBuilderForTable('user_vaccinations');
+    expect(mockSupabase.from).toHaveBeenCalledWith('user_vaccinations');
+    expect(builder._calls.some((c: any) => c.method === 'eq' && c.args[0] === 'user_id' && c.args[1] === 'u1')).toBe(true);
+    expect(builder._calls.some((c: any) => c.method === 'eq' && c.args[0] === 'baby_id' && c.args[1] === 'b1')).toBe(true);
   });
 
   it('setVaccinationStatus 使用 upsert + onConflict', async () => {
@@ -356,39 +413,14 @@ describe('Vaccines', () => {
     expect(upsert.args[0].vaccinated_at).toBe('2026-06-10');
     expect(upsert.args[1].onConflict).toBe('baby_id,dose_id');
   });
-});
 
-// ============================================================
-// PresetItems / UserPreparations
-// ============================================================
-describe('PresetItems / UserPreparations', () => {
-  it('getPresetItems 不传 period 时不过滤', async () => {
-    mockSupabase.__setTableResponse("preset_items", []);
-    await api.getPresetItems();
-    const builder = mockSupabase.__getLastBuilderForTable("preset_items");
-    const eq = builder._calls.find((c: any) => c.method === 'eq' && c.args[0] === 'period');
-    expect(eq).toBeUndefined();
-  });
-
-  it('getPresetItems 传 period 时过滤', async () => {
-    mockSupabase.__setTableResponse("preset_items", []);
-    await api.getPresetItems('third');
-    const builder = mockSupabase.__getLastBuilderForTable("preset_items");
-    const eq = builder._calls.find(
-      (c: any) => c.method === 'eq' && c.args[0] === 'period' && c.args[1] === 'third'
-    );
-    expect(eq).toBeTruthy();
-  });
-
-  it('getPresetItemsByPeriods 用 in() 过滤', async () => {
-    mockSupabase.__setTableResponse("preset_items", []);
-    await api.getPresetItemsByPeriods(['first', 'second']);
-    const builder = mockSupabase.__getLastBuilderForTable("preset_items");
-    const inCall = builder._calls.find(
-      (c: any) => c.method === 'in' && c.args[0] === 'period'
-    );
-    expect(inCall).toBeTruthy();
-    expect(inCall.args[1]).toEqual(['first', 'second']);
+  it('getUserPreparations 按 user_id / baby_id 过滤', async () => {
+    mockSupabase.__setTableResponse('user_preparations', []);
+    await api.getUserPreparations('u1', 'b1');
+    const builder = mockSupabase.__getLastBuilderForTable('user_preparations');
+    expect(mockSupabase.from).toHaveBeenCalledWith('user_preparations');
+    expect(builder._calls.some((c: any) => c.method === 'eq' && c.args[0] === 'user_id' && c.args[1] === 'u1')).toBe(true);
+    expect(builder._calls.some((c: any) => c.method === 'eq' && c.args[0] === 'baby_id' && c.args[1] === 'b1')).toBe(true);
   });
 
   it('setUserPreparation status=prepared 时设置 prepared_at', async () => {
@@ -407,58 +439,5 @@ describe('PresetItems / UserPreparations', () => {
     const upsert = builder._calls.find((c: any) => c.method === 'upsert');
     expect(upsert.args[0].prepared_at).toBeNull();
   });
-});
-
-// ============================================================
-// PsychologicalSupport
-// ============================================================
-describe('PsychologicalSupport', () => {
-  it('getPsychologicalSupport 过滤 is_published=true', async () => {
-    mockSupabase.__setTableResponse("psychological_support", []);
-    await api.getPsychologicalSupport();
-    const builder = mockSupabase.__getLastBuilderForTable("psychological_support");
-    const eq = builder._calls.find(
-      (c: any) => c.method === 'eq' && c.args[0] === 'is_published' && c.args[1] === true
-    );
-    expect(eq).toBeTruthy();
-  });
-
-  it('getPsychologicalSupportByPeriods 用 in() 过滤', async () => {
-    mockSupabase.__setTableResponse("psychological_support", []);
-    await api.getPsychologicalSupportByPeriods(['first', 'second']);
-    const builder = mockSupabase.__getLastBuilderForTable("psychological_support");
-    const inCall = builder._calls.find(
-      (c: any) => c.method === 'in' && c.args[0] === 'period'
-    );
-    expect(inCall).toBeTruthy();
-  });
-});
-
-// ============================================================
-// FoodSafety
-// ============================================================
-describe('getFoodSafety', () => {
-  it('查询 food_safety 表并按 sort_order 排序', async () => {
-    mockSupabase.__setTableResponse("food_safety", []);
-    await api.getFoodSafety();
-    const builder = mockSupabase.__getLastBuilderForTable("food_safety");
-    expect(mockSupabase.from).toHaveBeenCalledWith('food_safety');
-    const order = builder._calls.find(
-      (c: any) => c.method === 'order' && c.args[0] === 'sort_order' && c.args[1]?.ascending === true
-    );
-    expect(order).toBeTruthy();
-  });
-});
-
-// ============================================================
-// WellChild
-// ============================================================
-describe('WellChild API', () => {
-  it('getWellChildVisits 查 well_child_visits', async () => {
-    mockSupabase.__setTableResponse('well_child_visits', []);
-    await api.getWellChildVisits();
-    expect(mockSupabase.from).toHaveBeenCalledWith('well_child_visits');
-  });
-
 });
 

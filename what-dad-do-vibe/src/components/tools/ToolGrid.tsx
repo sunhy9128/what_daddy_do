@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, Modal, Pressable, StyleSheet, Animated, L
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../../context/ThemeContext';
 import { spacing, typography, radius, MAX_FONT_SCALE } from '../../styles/tokens';
-import { AVAILABLE_TOOLS } from './Toolbar';
+import { AVAILABLE_TOOLS } from './registry';
 
 const RIPPLE_DURATION = 350;
 const RIPPLE_SIZE = 180;

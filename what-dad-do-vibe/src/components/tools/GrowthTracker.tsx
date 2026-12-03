@@ -360,7 +360,7 @@ export function GrowthTracker({ userId, babyGender, expanded }: { userId: string
                   <Text style={[styles.historyHeaderText, { flex: 2 }]}>月龄</Text>
                   <Text style={[styles.historyHeaderText, { flex: 3 }]}>身高(cm)</Text>
                   <Text style={[styles.historyHeaderText, { flex: 3 }]}>体重(kg)</Text>
-                  {editMode && <Text style={[styles.historyHeaderText, { flex: 2 }]}>操作</Text>}
+                  {editMode && <Text style={[styles.historyHeaderText, { flex: 2.6 }]}>操作</Text>}
                 </View>
                 {records.slice(0, 10).map((r, i) => (
                   <View key={i} style={[styles.historyItem, editingIdx === i && styles.historyItemEditing]}>
@@ -375,7 +375,7 @@ export function GrowthTracker({ userId, babyGender, expanded }: { userId: string
                         <View style={[styles.historyCell, { flex: 3 }]}>
                           <TextInput style={styles.editInput} value={editWeight} onChangeText={setEditWeight} keyboardType="decimal-pad" />
                         </View>
-                        <View style={[styles.historyCell, { flex: 2, flexDirection: 'row', gap: 4 }]}>
+                        <View style={[styles.historyCell, { flex: 2.6, flexDirection: 'row', gap: 2 }]}>
                           <TouchableOpacity style={styles.editRowBtn} onPress={saveEdit}>
                             <Ionicons name="checkmark" size={16} color={colors.success} />
                           </TouchableOpacity>
@@ -396,7 +396,7 @@ export function GrowthTracker({ userId, babyGender, expanded }: { userId: string
                           <Text style={styles.historyText}>{r.weight > 0 ? r.weight : '-'}</Text>
                         </View>
                         {editMode && (
-                          <View style={[styles.historyCell, { flex: 2, flexDirection: 'row', gap: 4 }]}>
+                          <View style={[styles.historyCell, { flex: 2.6, flexDirection: 'row', gap: 2 }]}>
                             <TouchableOpacity style={styles.editRowBtn} onPress={() => enterEdit(i)}>
                               <Ionicons name="create-outline" size={16} color={colors.accent} />
                             </TouchableOpacity>

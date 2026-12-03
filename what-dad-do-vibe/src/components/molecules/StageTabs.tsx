@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useColors } from '../../context/ThemeContext';
-import { radius, spacing, typography } from '../../styles/tokens';
+import { MAX_FONT_SCALE, radius, spacing, typography } from '../../styles/tokens';
 
 interface StageTabsProps {
   stages: string[];
@@ -10,11 +10,6 @@ interface StageTabsProps {
 }
 
 export function StageTabs({ stages, activeStage, onStageChange }: StageTabsProps) {
-  const { width: screenWidth } = useWindowDimensions();
-  // 左右留边距后，每个标签等宽
-  const sidePadding = spacing.xl * 2;
-  const totalGap = spacing.xs * (stages.length - 1);
-  const tabWidth = Math.floor((screenWidth - sidePadding - totalGap) / stages.length);
   const colors = useColors();
 
   const styles = useMemo(() => StyleSheet.create({
@@ -27,6 +22,9 @@ export function StageTabs({ stages, activeStage, onStageChange }: StageTabsProps
       gap: spacing.xs,
     },
     tag: {
+      // 用 flex 等分可用宽度，避免外层再套 padding 时按屏宽算出的固定宽度溢出
+      flex: 1,
+      minWidth: 0,
       paddingVertical: spacing.sm,
       borderRadius: radius.full,
       backgroundColor: colors.bg,
@@ -57,7 +55,6 @@ export function StageTabs({ stages, activeStage, onStageChange }: StageTabsProps
           key={stage}
           style={[
             styles.tag,
-            { width: tabWidth },
             activeStage === stage && styles.tagActive,
           ]}
           onPress={() => onStageChange(stage)}
@@ -67,6 +64,7 @@ export function StageTabs({ stages, activeStage, onStageChange }: StageTabsProps
             style={[styles.tagText, activeStage === stage && styles.tagTextActive]}
             numberOfLines={1}
             adjustsFontSizeToFit
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
           >
             {stage}
           </Text>

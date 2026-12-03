@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Alert, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../../context/ThemeContext';
+import { useApp } from '../../context/AppContext';
 import { radius, spacing, typography, shadows } from '../../styles/tokens';
 import { loadKickRecords, saveKickRecords, KickRecordData } from '../../lib/storage';
 import { LoadingDot } from './ToolBase';
@@ -10,6 +11,8 @@ const SESSION_MINUTES = 60; // 每次计数时段时长（分钟）
 
 export function KickCounter({ userId }: { userId: string; babyGender?: string }) {
   const colors = useColors();
+  const { state } = useApp();
+  const babyId = state.currentBabyId;
   const [records, setRecords] = useState<KickRecordData[]>([]);
   const [allRecords, setAllRecords] = useState<KickRecordData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -22,11 +25,11 @@ export function KickCounter({ userId }: { userId: string; babyGender?: string })
 
   // Load all records
   useEffect(() => {
-    if (!userId) { setLoading(false); return; }
+    if (!userId || !babyId) { setLoading(false); return; }
     setLoading(true);
     (async () => {
       try {
-        const all = await loadKickRecords(userId);
+        const all = await loadKickRecords(userId, babyId);
         setAllRecords(all);
         const today = all.find(r => r.date === todayStr);
         if (today) {
@@ -44,7 +47,7 @@ export function KickCounter({ userId }: { userId: string; babyGender?: string })
         setLoading(false);
       }
     })();
-  }, [userId]);
+  }, [userId, babyId]);
 
   const isSessionActive = (startTime: string) => {
     const elapsed = (Date.now() - new Date(startTime).getTime()) / 60000;
@@ -69,14 +72,14 @@ export function KickCounter({ userId }: { userId: string; babyGender?: string })
   }, [sessionActive, sessionStart]);
 
   const persistTodayRecord = useCallback((todayData: KickRecordData) => {
-    if (!userId) return;
-    loadKickRecords(userId).then(prev => {
+    if (!userId || !babyId) return;
+    loadKickRecords(userId, babyId).then(prev => {
       const otherDays = prev.filter(r => r.date !== todayStr);
       const merged = [...otherDays, todayData];
       setAllRecords(merged);
-      saveKickRecords(userId, merged);
+      saveKickRecords(userId, babyId, merged);
     });
-  }, [userId]);
+  }, [userId, babyId, todayStr]);
 
   const handleKick = () => {
     const now = new Date().toISOString();
@@ -142,6 +145,7 @@ export function KickCounter({ userId }: { userId: string; babyGender?: string })
   };
 
   const handleClearAll = () => {
+    if (!userId || !babyId) return;
     if (!todayData || todayData.sessions.length === 0) return;
     const msg = `确定清除今日 ${todayData.sessions.length} 条计数时段吗？此操作不可撤销。`;
     const doClear = () => {
@@ -151,7 +155,7 @@ export function KickCounter({ userId }: { userId: string; babyGender?: string })
       setRecords([]);
       setSessionActive(false);
       if (timerRef.current) clearInterval(timerRef.current);
-      saveKickRecords(userId, otherDays);
+      saveKickRecords(userId, babyId, otherDays);
     };
     if (Platform.OS === 'web') {
       if (window.confirm(msg)) doClear();

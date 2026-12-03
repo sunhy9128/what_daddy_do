@@ -2,12 +2,15 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Alert, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../../context/ThemeContext';
+import { useApp } from '../../context/AppContext';
 import { radius, spacing, typography, shadows } from '../../styles/tokens';
 import { loadContractionRecords, saveContractionRecords, ContractionRecord } from '../../lib/storage';
 import { LoadingDot } from './ToolBase';
 
 export function ContractionTimer({ userId }: { userId: string; babyGender?: string }) {
   const colors = useColors();
+  const { state } = useApp();
+  const babyId = state.currentBabyId;
   const [records, setRecords] = useState<ContractionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [timing, setTiming] = useState(false);
@@ -18,11 +21,11 @@ export function ContractionTimer({ userId }: { userId: string; babyGender?: stri
 
   // Load today's records
   useEffect(() => {
-    if (!userId) { setLoading(false); return; }
+    if (!userId || !babyId) { setLoading(false); return; }
     setLoading(true);
     (async () => {
       try {
-        const all = await loadContractionRecords(userId);
+        const all = await loadContractionRecords(userId, babyId);
         setRecords(all.filter(r => r.date === todayStr).sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime()));
       } catch (e) {
         console.error('Failed to load contraction records:', e);
@@ -30,12 +33,12 @@ export function ContractionTimer({ userId }: { userId: string; babyGender?: stri
         setLoading(false);
       }
     })();
-  }, [userId]);
+  }, [userId, babyId]);
 
   const persistRecords = useCallback((newRecords: ContractionRecord[]) => {
-    if (!userId) return;
-    saveContractionRecords(userId, newRecords);
-  }, [userId]);
+    if (!userId || !babyId) return;
+    saveContractionRecords(userId, babyId, newRecords);
+  }, [userId, babyId]);
 
   // 计时器更新
   useEffect(() => {

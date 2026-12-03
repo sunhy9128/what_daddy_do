@@ -60,7 +60,11 @@ export default function BabyInfoScreen() {
     borderWidth: 1, borderColor: isDark ? '#3A372F' : '#E3D9C6',
   },
   babyEmoji: { fontSize: 56, marginBottom: spacing.sm },
-  babyName: { ...typography.title1, fontWeight: '700', color: isDark ? '#D9CCB2' : '#5C4A33', marginBottom: spacing.xs },
+  babyName: {
+    ...typography.title1, fontWeight: '700', color: isDark ? '#D9CCB2' : '#5C4A33', marginBottom: spacing.xs,
+    // 父容器是 alignItems:'center'，长名字会按最大内容宽度撑出卡片，改为撑满后居中省略
+    alignSelf: 'stretch', textAlign: 'center',
+  },
   babyTag: {
     backgroundColor: isDark ? '#4E4030' : '#B39B78', paddingHorizontal: spacing.md, paddingVertical: spacing.xs,
     borderRadius: radius.sm, marginBottom: spacing.md,
@@ -282,7 +286,7 @@ export default function BabyInfoScreen() {
         {existingBaby && isPostpartum ? (
           <View style={styles.babyCard}>
             <Ionicons name={existingBaby.gender === 'girl' ? 'woman-outline' : 'man-outline'} size={32} color={colors.fgSecondary} />
-            <Text style={styles.babyName}>{existingBaby.name || '宝宝'}</Text>
+            <Text style={styles.babyName} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>{existingBaby.name || '宝宝'}</Text>
             <View style={styles.babyTag}><Text style={styles.babyTagText}>已出生</Text></View>
             <View style={styles.babyDivider} />
             <View style={styles.infoRow}>

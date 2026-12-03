@@ -1,23 +1,31 @@
-import { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Platform, Modal, TextInput, Pressable, Animated, useWindowDimensions, PixelRatio } from 'react-native';
+import { useState, useEffect, useRef, useMemo } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Platform, Modal, TextInput, Pressable, Animated, useWindowDimensions, PixelRatio } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Link, useRouter } from 'expo-router';
 import { useApp } from '../../src/context/AppContext';
 import { ToolGrid } from '../../src/components/tools/ToolGrid';
 import { BabySwitcher } from '../../src/components/BabySwitcher';
-import { loadActiveTools, saveActiveTools } from '../../src/lib/storage';
 import { useAuth } from '../../src/context/AuthContext';
 import { getPresetItemsByPeriods, getUserPreparations, setUserPreparation, getPsychologicalSupportByPeriods } from '../../src/lib/api';
 import { PresetItem, UserPreparation, PsychologicalSupport } from '../../src/lib/supabase';
-import { SwipeActions } from '../../src/components/molecules';
 
 import { useColors, useTheme } from '../../src/context/ThemeContext';
-import { spacing, typography, radius, shadows, MAX_FONT_SCALE } from '../../src/styles/tokens';
+import { spacing, typography, MAX_FONT_SCALE } from '../../src/styles/tokens';
 
 import { STAGES } from '../../src/lib/stages';
 import { BUMP_SIZE_DATA } from '../../src/lib/bump-size-data';
-import { formatRelativeTime } from '../../src/lib/time';
+import {
+  DECK_CARD_HEIGHT,
+  DECK_CARD_WIDTH,
+  DECK_MAX_VISIBLE,
+  PrepDeckCard,
+  SupportDeckCard,
+  UrgentDeckCard,
+} from '../../src/components/home/DeckCards';
+import { DeckToggleButton, FlatPager, useFlatPageSwipe } from '../../src/components/home/DeckControls';
+import { createHomeStyles } from '../../src/components/home/homeStyles';
+import { useActiveTools } from '../../src/components/home/useActiveTools';
 
 
 const DAILY_TIPS: Record<string, string[]> = {
@@ -79,751 +87,7 @@ function getDailyTip(stage: string): string {
   return tips[dayOfYear % tips.length];
 }
 
-const DECK_CARD_WIDTH = 250;
-const DECK_CARD_HEIGHT = 340;
-const DECK_MAX_VISIBLE = 3;
-// 堆叠层级的位姿，与 depthAnim 的插值 outputRange 保持一致
-const DECK_DEPTH_TRANSLATE_Y = [0, 10, 19] as const;
-const DECK_DEPTH_SCALE = [1, 0.96, 0.92] as const;
 
-type UrgentDeckNote = { id: string; content: string; createdAt: string };
-type ThemeColors = ReturnType<typeof useColors>;
-
-function UrgentDeckCard({
-  note,
-  depth,
-  isFront,
-  exiting,
-  exitAnim,
-  onAdvance,
-  onDismiss,
-  colors,
-  flat = false,
-  flatWidth,
-  flatHeight,
-}: {
-  note: UrgentDeckNote;
-  depth: number;
-  isFront: boolean;
-  exiting: boolean;
-  exitAnim: Animated.Value;
-  onAdvance: () => void;
-  onDismiss: () => void;
-  colors: ThemeColors;
-  /** 平铺模式：静态整卡，不做堆叠与飞出 */
-  flat?: boolean;
-  flatWidth?: number;
-  flatHeight?: number;
-}) {
-  const depthAnim = useRef(new Animated.Value(depth)).current;
-  const prevDepth = useRef(depth);
-  // 顶牌飞出后被回收为后排的当帧，depthAnim 还是 0（整卡尺寸），
-  // 直接按目标位姿渲染，避免回收卡在新顶牌四周先露出一圈。
-  const recycledToBack = prevDepth.current === 0 && depth > 0;
-
-  useLayoutEffect(() => {
-    const from = prevDepth.current;
-    prevDepth.current = depth;
-    // 连续快翻时先停掉上一段弹簧，避免两个动画抢同一个值
-    depthAnim.stopAnimation();
-    // 顶牌飞出后回到底层：直接落位，避免回收瞬间比新顶牌还宽
-    if (from === 0 && depth > 0) {
-      depthAnim.setValue(depth);
-      return;
-    }
-    Animated.spring(depthAnim, {
-      toValue: depth,
-      friction: 9,
-      tension: 90,
-      useNativeDriver: true,
-    }).start();
-  }, [depth, depthAnim]);
-
-  const styles = useMemo(() => StyleSheet.create({
-    slot: {
-      position: 'absolute',
-      top: 0,
-      left: '50%',
-      marginLeft: -DECK_CARD_WIDTH / 2,
-      width: DECK_CARD_WIDTH,
-      height: DECK_CARD_HEIGHT,
-    },
-    slotFlat: {
-      width: flatWidth ?? DECK_CARD_WIDTH,
-      height: flatHeight ?? DECK_CARD_HEIGHT,
-    },
-    pressArea: {
-      flex: 1,
-    },
-    card: {
-      flex: 1,
-      backgroundColor: colors.surface,
-      borderRadius: radius.md,
-      borderWidth: 0.5,
-      borderColor: colors.border,
-      paddingTop: spacing.lg,
-      paddingHorizontal: spacing.lg,
-      paddingBottom: 64,
-      overflow: 'hidden',
-      ...shadows.md,
-    },
-    topRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    badge: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-    },
-    badgeText: {
-      ...typography.caption2,
-      fontWeight: '600',
-      color: colors.error,
-      letterSpacing: 0.5,
-    },
-    time: {
-      ...typography.caption2,
-      color: colors.muted,
-      letterSpacing: 0.3,
-      fontVariant: ['tabular-nums'],
-    },
-    contentWrap: {
-      flex: 1,
-      justifyContent: 'center',
-    },
-    text: {
-      ...typography.title3,
-      fontWeight: '600',
-      color: colors.fg,
-      lineHeight: 27,
-    },
-    dismissWrap: {
-      position: 'absolute',
-      right: spacing.lg,
-      bottom: spacing.lg,
-    },
-    dismiss: {
-      borderRadius: radius.full,
-      borderWidth: 0.5,
-      borderColor: colors.dangerBorder,
-      backgroundColor: colors.dangerSurface,
-      paddingHorizontal: spacing.md,
-      paddingVertical: 5,
-    },
-    dismissText: {
-      ...typography.caption1,
-      fontWeight: '600',
-      color: colors.error,
-    },
-  }), [colors, flatWidth, flatHeight]);
-
-  const depthTier = Math.min(depth, DECK_MAX_VISIBLE - 1);
-  const translateY = recycledToBack
-    ? DECK_DEPTH_TRANSLATE_Y[depthTier]
-    : depthAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 10, 19] });
-  const scale = recycledToBack
-    ? DECK_DEPTH_SCALE[depthTier]
-    : depthAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [1, 0.96, 0.92] });
-
-  return (
-    <Animated.View
-      style={flat ? styles.slotFlat : [styles.slot, { zIndex: DECK_MAX_VISIBLE - depth, transform: [{ translateY }, { scale }] }]}
-    >
-      <Animated.View
-        style={[
-          styles.pressArea,
-          !flat && isFront && exiting && {
-            opacity: exitAnim.interpolate({ inputRange: [0, 0.65, 1], outputRange: [1, 1, 0] }),
-            transform: [
-              { translateX: exitAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 260] }) },
-              { rotate: exitAnim.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '7deg'] }) },
-            ],
-          },
-        ]}
-      >
-        <Pressable
-          style={styles.card}
-          onPress={flat ? undefined : onAdvance}
-          disabled={!flat && !isFront}
-          accessibilityRole={flat ? undefined : 'button'}
-          accessibilityLabel={`紧急关注：${note.content}`}
-          accessibilityHint={!flat && isFront ? '轻点切换下一条' : undefined}
-        >
-          <View style={styles.topRow}>
-            <View style={styles.badge}>
-              <Ionicons name="alert-circle-outline" size={12} color={colors.error} allowFontScaling={false} />
-              <Text style={styles.badgeText} maxFontSizeMultiplier={MAX_FONT_SCALE}>紧急关注</Text>
-            </View>
-            <Text style={styles.time} maxFontSizeMultiplier={MAX_FONT_SCALE}>{formatRelativeTime(note.createdAt)}</Text>
-          </View>
-          <View style={styles.contentWrap}>
-            <Text style={styles.text} numberOfLines={flat ? 2 : 4} maxFontSizeMultiplier={MAX_FONT_SCALE}>{note.content}</Text>
-          </View>
-        </Pressable>
-        {(flat || isFront) && (
-          <View style={styles.dismissWrap} pointerEvents="box-none">
-            <TouchableOpacity
-              style={styles.dismiss}
-              onPress={onDismiss}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel="知道了，关闭此关注"
-            >
-              <Text style={styles.dismissText} maxFontSizeMultiplier={MAX_FONT_SCALE}>知道了</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-      </Animated.View>
-    </Animated.View>
-  );
-}
-
-function PrepDeckCard({
-  item,
-  isPrepared,
-  depth,
-  isFront,
-  canAdvance,
-  exiting,
-  exitAnim,
-  onAdvance,
-  onToggle,
-  onRemove,
-  colors,
-  flat = false,
-  flatWidth,
-  flatHeight,
-}: {
-  item: PresetItem;
-  isPrepared: boolean;
-  depth: number;
-  isFront: boolean;
-  canAdvance: boolean;
-  exiting: boolean;
-  exitAnim: Animated.Value;
-  onAdvance: () => void;
-  onToggle: () => void;
-  onRemove: () => void;
-  colors: ThemeColors;
-  /** 平铺模式：静态整卡，不做堆叠与飞出 */
-  flat?: boolean;
-  flatWidth?: number;
-  flatHeight?: number;
-}) {
-  const depthAnim = useRef(new Animated.Value(depth)).current;
-  const prevDepth = useRef(depth);
-  // 顶牌飞出后被回收为后排的当帧，depthAnim 还是 0（整卡尺寸），
-  // 直接按目标位姿渲染，避免回收卡在新顶牌四周先露出一圈。
-  const recycledToBack = prevDepth.current === 0 && depth > 0;
-
-  useLayoutEffect(() => {
-    const from = prevDepth.current;
-    prevDepth.current = depth;
-    // 连续快翻时先停掉上一段弹簧，避免两个动画抢同一个值
-    depthAnim.stopAnimation();
-    // 顶牌飞出后回到底层：直接落位，避免回收瞬间比新顶牌还宽
-    if (from === 0 && depth > 0) {
-      depthAnim.setValue(depth);
-      return;
-    }
-    Animated.spring(depthAnim, {
-      toValue: depth,
-      friction: 9,
-      tension: 90,
-      useNativeDriver: true,
-    }).start();
-  }, [depth, depthAnim]);
-
-  const level = item.essential_level;
-  const levelLabel = level === 'essential' ? '必需' : level === 'recommended' ? '推荐' : '可选';
-
-  const styles = useMemo(() => StyleSheet.create({
-    slot: {
-      position: 'absolute',
-      top: 0,
-      left: '50%',
-      marginLeft: -DECK_CARD_WIDTH / 2,
-      width: DECK_CARD_WIDTH,
-      height: DECK_CARD_HEIGHT,
-    },
-    pressArea: {
-      flex: 1,
-    },
-    slotFlat: {
-      width: flatWidth ?? DECK_CARD_WIDTH,
-      height: flatHeight ?? DECK_CARD_HEIGHT,
-    },
-    swipeWrap: {
-      flex: 1,
-      borderRadius: radius.md,
-      borderColor: isPrepared ? colors.accent + '66' : colors.border,
-      ...shadows.md,
-    },
-    swipeContent: {
-      flex: 1,
-    },
-    card: {
-      flex: 1,
-      backgroundColor: isPrepared ? colors.surfaceSecondary : colors.surface,
-      padding: spacing.lg,
-    },
-    topRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    badge: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-    },
-    badgeText: {
-      ...typography.caption2,
-      fontWeight: '600',
-      color: colors.fgSecondary,
-      letterSpacing: 0.5,
-    },
-    level: {
-      ...typography.caption2,
-      fontWeight: '600',
-      paddingHorizontal: 6,
-      paddingVertical: 2,
-      borderRadius: 4,
-      overflow: 'hidden',
-      letterSpacing: 0.3,
-    },
-    levelEssential: { color: '#fff', backgroundColor: colors.accent },
-    levelRecommended: { color: colors.accent, backgroundColor: colors.accentLight },
-    levelOptional: { color: colors.muted, backgroundColor: 'transparent' },
-    contentWrap: {
-      flex: 1,
-      justifyContent: 'center',
-    },
-    name: {
-      ...typography.title3,
-      fontWeight: '600',
-      color: colors.fg,
-      lineHeight: 27,
-    },
-    nameDone: {
-      color: colors.muted,
-      textDecorationLine: 'line-through',
-    },
-    desc: {
-      ...typography.footnote,
-      color: colors.fgSecondary,
-      lineHeight: 19,
-      marginTop: spacing.sm,
-    },
-    descDone: { color: colors.muted },
-    meta: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-      marginTop: spacing.md,
-    },
-    metaCategory: {
-      ...typography.caption2,
-      color: colors.muted,
-      fontWeight: '500',
-      letterSpacing: 0.3,
-    },
-    metaQty: {
-      ...typography.caption2,
-      color: colors.fgSecondary,
-      fontWeight: '500',
-      fontVariant: ['tabular-nums'],
-    },
-  }), [colors, isPrepared, flatWidth, flatHeight]);
-
-  const depthTier = Math.min(depth, DECK_MAX_VISIBLE - 1);
-  const translateY = recycledToBack
-    ? DECK_DEPTH_TRANSLATE_Y[depthTier]
-    : depthAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 10, 19] });
-  const scale = recycledToBack
-    ? DECK_DEPTH_SCALE[depthTier]
-    : depthAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [1, 0.96, 0.92] });
-
-  return (
-    <Animated.View
-      style={flat ? styles.slotFlat : [styles.slot, { zIndex: DECK_MAX_VISIBLE - depth, transform: [{ translateY }, { scale }] }]}
-      pointerEvents={flat || isFront ? 'auto' : 'none'}
-    >
-      <Animated.View
-        style={[
-          styles.pressArea,
-          !flat && isFront && exiting && {
-            opacity: exitAnim.interpolate({ inputRange: [0, 0.65, 1], outputRange: [1, 1, 0] }),
-            transform: [
-              { translateX: exitAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 260] }) },
-              { rotate: exitAnim.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '7deg'] }) },
-            ],
-          },
-        ]}
-      >
-        <SwipeActions
-          wrapStyle={styles.swipeWrap}
-          contentStyle={styles.swipeContent}
-          onSwipeLeft={onToggle}
-          onSwipeRight={onRemove}
-          leftLabel="删除"
-          rightLabel={isPrepared ? '未完成' : '完成'}
-          rightColor={isPrepared ? colors.muted : colors.accent}
-        >
-          <Pressable
-            style={styles.card}
-            onPress={flat ? onToggle : onAdvance}
-            disabled={!flat && !isFront}
-            accessibilityRole="button"
-            accessibilityLabel={`物品准备：${item.name}${isPrepared ? '，已完成' : ''}`}
-            accessibilityHint={flat ? '点击切换完成状态，左滑标记完成，右滑删除' : isFront && canAdvance ? '轻点切换下一件，左滑标记完成，右滑删除' : undefined}
-          >
-            <View style={styles.topRow}>
-              <View style={styles.badge}>
-                <Ionicons name="bag-handle-outline" size={12} color={colors.fgSecondary} allowFontScaling={false} />
-                <Text style={styles.badgeText} maxFontSizeMultiplier={MAX_FONT_SCALE}>物品准备</Text>
-              </View>
-              <Text style={[styles.level, level === 'essential' ? styles.levelEssential : level === 'recommended' ? styles.levelRecommended : styles.levelOptional]} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                {levelLabel}
-              </Text>
-            </View>
-            <View style={styles.contentWrap}>
-              <Text style={[styles.name, isPrepared && styles.nameDone]} numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE}>{item.name}</Text>
-              {item.description ? (
-                <Text style={[styles.desc, isPrepared && styles.descDone]} numberOfLines={flat ? 2 : 4} maxFontSizeMultiplier={MAX_FONT_SCALE}>{item.description}</Text>
-              ) : null}
-              <View style={styles.meta}>
-                <Text style={styles.metaCategory} maxFontSizeMultiplier={MAX_FONT_SCALE}>{item.category}</Text>
-                {item.quantity_suggestion ? (
-                  <Text style={styles.metaQty} maxFontSizeMultiplier={MAX_FONT_SCALE}>{item.quantity_suggestion}</Text>
-                ) : null}
-              </View>
-            </View>
-          </Pressable>
-        </SwipeActions>
-      </Animated.View>
-    </Animated.View>
-  );
-}
-
-function SupportDeckCard({
-  tip,
-  depth,
-  isFront,
-  canAdvance,
-  exiting,
-  exitAnim,
-  onAdvance,
-  onOpenDetail,
-  colors,
-  flat = false,
-  flatWidth,
-  flatHeight,
-}: {
-  tip: PsychologicalSupport;
-  depth: number;
-  isFront: boolean;
-  canAdvance: boolean;
-  exiting: boolean;
-  exitAnim: Animated.Value;
-  onAdvance: () => void;
-  onOpenDetail: () => void;
-  colors: ThemeColors;
-  /** 平铺模式：静态整卡，不做堆叠与飞出 */
-  flat?: boolean;
-  flatWidth?: number;
-  flatHeight?: number;
-}) {
-  const depthAnim = useRef(new Animated.Value(depth)).current;
-  const prevDepth = useRef(depth);
-  // 顶牌飞出后被回收为后排的当帧，depthAnim 还是 0（整卡尺寸），
-  // 直接按目标位姿渲染，避免回收卡在新顶牌四周先露出一圈。
-  const recycledToBack = prevDepth.current === 0 && depth > 0;
-
-  useLayoutEffect(() => {
-    const from = prevDepth.current;
-    prevDepth.current = depth;
-    // 连续快翻时先停掉上一段弹簧，避免两个动画抢同一个值
-    depthAnim.stopAnimation();
-    // 顶牌飞出后回到底层：直接落位，避免回收瞬间比新顶牌还宽
-    if (from === 0 && depth > 0) {
-      depthAnim.setValue(depth);
-      return;
-    }
-    Animated.spring(depthAnim, {
-      toValue: depth,
-      friction: 9,
-      tension: 90,
-      useNativeDriver: true,
-    }).start();
-  }, [depth, depthAnim]);
-
-  const typeLabel = tip.support_type === 'emotion' ? '情绪' : tip.support_type === 'communication' ? '沟通' : tip.support_type === 'action' ? '行动' : '知识';
-
-  const styles = useMemo(() => StyleSheet.create({
-    slot: {
-      position: 'absolute',
-      top: 0,
-      left: '50%',
-      marginLeft: -DECK_CARD_WIDTH / 2,
-      width: DECK_CARD_WIDTH,
-      height: DECK_CARD_HEIGHT,
-    },
-    pressArea: {
-      flex: 1,
-    },
-    slotFlat: {
-      width: flatWidth ?? DECK_CARD_WIDTH,
-      height: flatHeight ?? DECK_CARD_HEIGHT,
-    },
-    card: {
-      flex: 1,
-      backgroundColor: colors.surface,
-      borderRadius: radius.md,
-      borderWidth: 0.5,
-      borderColor: colors.border,
-      paddingTop: spacing.lg,
-      paddingHorizontal: spacing.lg,
-      paddingBottom: 64,
-      ...shadows.md,
-    },
-    cardFlat: {
-      paddingBottom: 56,
-    },
-    topRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    badge: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-    },
-    badgeText: {
-      ...typography.caption2,
-      fontWeight: '600',
-      color: colors.fgSecondary,
-      letterSpacing: 0.5,
-    },
-    typeBadge: {
-      ...typography.caption2,
-      fontWeight: '600',
-      paddingHorizontal: 6,
-      paddingVertical: 2,
-      borderRadius: 4,
-      overflow: 'hidden',
-      letterSpacing: 0.3,
-    },
-    typeEmotion: { color: '#fff', backgroundColor: colors.accent },
-    typeCommunication: { color: colors.accent, backgroundColor: colors.accentLight, borderWidth: 0.5, borderColor: colors.accent + '40' },
-    typeAction: { color: '#fff', backgroundColor: colors.warning },
-    typeKnowledge: { color: colors.muted, backgroundColor: 'transparent', borderWidth: 0.5, borderColor: colors.border },
-    contentWrap: {
-      flex: 1,
-      justifyContent: 'center',
-    },
-    title: {
-      ...typography.title3,
-      fontWeight: '600',
-      color: colors.fg,
-      lineHeight: 27,
-    },
-    content: {
-      ...typography.subhead,
-      color: colors.fgSecondary,
-      lineHeight: 22,
-      marginTop: spacing.sm,
-    },
-    pillWrap: {
-      position: 'absolute',
-      right: spacing.lg,
-      bottom: spacing.lg,
-    },
-    pill: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-      borderRadius: radius.full,
-      borderWidth: 0.5,
-      borderColor: colors.accent + '55',
-      backgroundColor: colors.accentLight,
-      paddingHorizontal: spacing.md,
-      paddingVertical: 5,
-    },
-    pillText: {
-      ...typography.caption1,
-      fontWeight: '600',
-      color: colors.accent,
-    },
-  }), [colors, flatWidth, flatHeight]);
-
-  const depthTier = Math.min(depth, DECK_MAX_VISIBLE - 1);
-  const translateY = recycledToBack
-    ? DECK_DEPTH_TRANSLATE_Y[depthTier]
-    : depthAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 10, 19] });
-  const scale = recycledToBack
-    ? DECK_DEPTH_SCALE[depthTier]
-    : depthAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [1, 0.96, 0.92] });
-
-  return (
-    <Animated.View
-      style={flat ? styles.slotFlat : [styles.slot, { zIndex: DECK_MAX_VISIBLE - depth, transform: [{ translateY }, { scale }] }]}
-      pointerEvents={flat || isFront ? 'auto' : 'none'}
-    >
-      <Animated.View
-        style={[
-          styles.pressArea,
-          !flat && isFront && exiting && {
-            opacity: exitAnim.interpolate({ inputRange: [0, 0.65, 1], outputRange: [1, 1, 0] }),
-            transform: [
-              { translateX: exitAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 260] }) },
-              { rotate: exitAnim.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '7deg'] }) },
-            ],
-          },
-        ]}
-      >
-        <Pressable
-          style={[styles.card, flat && styles.cardFlat]}
-          onPress={flat ? onOpenDetail : onAdvance}
-          disabled={!flat && !isFront}
-          accessibilityRole="button"
-          accessibilityLabel={`心理支持：${tip.title}`}
-          accessibilityHint={flat ? '点击查看详情' : isFront ? (canAdvance ? '轻点切换下一条，点击查看详情' : '点击查看详情') : undefined}
-        >
-          <View style={styles.topRow}>
-            <View style={styles.badge}>
-              <Ionicons name="heart-outline" size={12} color={colors.fgSecondary} allowFontScaling={false} />
-              <Text style={styles.badgeText} maxFontSizeMultiplier={MAX_FONT_SCALE}>心理支持</Text>
-            </View>
-            <Text style={[styles.typeBadge, tip.support_type === 'emotion' ? styles.typeEmotion : tip.support_type === 'communication' ? styles.typeCommunication : tip.support_type === 'action' ? styles.typeAction : styles.typeKnowledge]} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-              {typeLabel}
-            </Text>
-          </View>
-          <View style={styles.contentWrap}>
-            <Text style={styles.title} numberOfLines={flat ? 2 : 3} maxFontSizeMultiplier={MAX_FONT_SCALE}>{tip.title}</Text>
-            <Text style={styles.content} numberOfLines={flat ? 3 : 6} maxFontSizeMultiplier={MAX_FONT_SCALE}>{tip.content}</Text>
-          </View>
-        </Pressable>
-        {(flat || isFront) && (
-          <View style={styles.pillWrap} pointerEvents="box-none">
-            <TouchableOpacity
-              style={styles.pill}
-              onPress={onOpenDetail}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel={`查看${tip.title}的详情`}
-            >
-              <Ionicons name="document-text-outline" size={13} color={colors.accent} allowFontScaling={false} />
-              <Text style={styles.pillText} maxFontSizeMultiplier={MAX_FONT_SCALE}>查看详情</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-      </Animated.View>
-    </Animated.View>
-  );
-}
-
-const deckToggleStyles = StyleSheet.create({
-  toggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'center',
-    gap: spacing.xs,
-    marginTop: spacing.md,
-    paddingVertical: 6,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.full,
-    borderWidth: 0.5,
-    borderColor: 'rgba(250, 248, 243, 0.38)',
-    backgroundColor: 'rgba(250, 248, 243, 0.12)',
-  },
-  text: {
-    ...typography.caption1,
-    fontWeight: '600',
-    color: 'rgba(250, 248, 243, 0.9)',
-    letterSpacing: 0.3,
-  },
-});
-
-function DeckToggleButton({ expanded, onPress }: { expanded: boolean; onPress: () => void }) {
-  return (
-    <TouchableOpacity
-      style={deckToggleStyles.toggle}
-      onPress={onPress}
-      activeOpacity={0.75}
-      accessibilityRole="button"
-      accessibilityLabel={expanded ? '收起堆叠' : '展开平铺'}
-    >
-      <Ionicons
-        name={expanded ? 'albums-outline' : 'expand-outline'}
-        size={14}
-        color="rgba(250, 248, 243, 0.9)"
-      />
-      <Text style={deckToggleStyles.text}>{expanded ? '收起堆叠' : '展开平铺'}</Text>
-    </TouchableOpacity>
-  );
-}
-
-const flatPagerStyles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.md,
-    marginTop: spacing.xs,
-  },
-  btn: { padding: spacing.xs },
-  btnDisabled: { opacity: 0.6 },
-  text: {
-    ...typography.caption1,
-    color: 'rgba(250, 248, 243, 0.85)',
-    fontVariant: ['tabular-nums'],
-    letterSpacing: 0.3,
-  },
-});
-
-function FlatPager({
-  page,
-  pageCount,
-  onChange,
-}: {
-  page: number;
-  pageCount: number;
-  onChange: (page: number) => void;
-}) {
-  if (pageCount <= 1) return null;
-
-  return (
-    <View style={flatPagerStyles.row}>
-      <TouchableOpacity
-        style={[flatPagerStyles.btn, page === 0 && flatPagerStyles.btnDisabled]}
-        onPress={() => onChange(page - 1)}
-        disabled={page === 0}
-        activeOpacity={0.7}
-        accessibilityRole="button"
-        accessibilityLabel="上一页"
-      >
-        <Ionicons name="chevron-back" size={16} color={page === 0 ? 'rgba(250, 248, 243, 0.3)' : 'rgba(250, 248, 243, 0.9)'} />
-      </TouchableOpacity>
-      <Text style={flatPagerStyles.text}>{page + 1} / {pageCount}</Text>
-      <TouchableOpacity
-        style={[flatPagerStyles.btn, page >= pageCount - 1 && flatPagerStyles.btnDisabled]}
-        onPress={() => onChange(page + 1)}
-        disabled={page >= pageCount - 1}
-        activeOpacity={0.7}
-        accessibilityRole="button"
-        accessibilityLabel="下一页"
-      >
-        <Ionicons name="chevron-forward" size={16} color={page >= pageCount - 1 ? 'rgba(250, 248, 243, 0.3)' : 'rgba(250, 248, 243, 0.9)'} />
-      </TouchableOpacity>
-    </View>
-  );
-}
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -846,7 +110,7 @@ export default function HomeScreen() {
   const [showSupportPanel, setShowSupportPanel] = useState(false);
   const [urgentText, setUrgentText] = useState('');
   const [urgentLoading, setUrgentLoading] = useState(false);
-  const [activeTools, setActiveTools] = useState<{ instanceId: string; toolId: string }[]>([]);
+  const [activeTools, setActiveTools] = useActiveTools(user?.id);
 
   // 悬浮闹铃：有紧急关注时周期性抖动，数量为 0 时静止归位
   const bellRotate = useRef(new Animated.Value(0)).current;
@@ -929,6 +193,12 @@ export default function HomeScreen() {
     () => state.urgentNotes.slice(urgentSafePage * flatPerPage, (urgentSafePage + 1) * flatPerPage),
     [state.urgentNotes, urgentSafePage, flatPerPage],
   );
+  const urgentSwipeHandlers = useFlatPageSwipe({
+    enabled: urgentFlat,
+    page: urgentSafePage,
+    pageCount: urgentPageCount,
+    onChange: setUrgentPage,
+  });
 
   const toggleUrgentMode = () => {
     urgentModeAnim.setValue(0);
@@ -984,557 +254,12 @@ export default function HomeScreen() {
     , null as typeof BUMP_SIZE_DATA[0] | null);
   }, [state.stage, state.weeksPregnant]);
 
-  const styles = useMemo(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg },
-  centered: { justifyContent: 'center', alignItems: 'center' },
-  scrollContent: { paddingBottom: 100 },
-  notLoggedIn: { ...typography.callout, color: colors.fgSecondary },
-  loginLink: { ...typography.callout, color: colors.accent, fontWeight: '600' },
+  const styles = useMemo(
+    () => createHomeStyles(colors, isDark, flatRowW, flatCols, flatCardW),
+    [colors, isDark, flatRowW, flatCols, flatCardW],
+  );
 
-  // Header
-  header: { paddingHorizontal: spacing.xl, paddingVertical: spacing.lg },
-  greeting: { ...typography.footnote, color: colors.muted, marginBottom: spacing.xs },
-  stageText: { ...typography.title3, fontWeight: '700', color: colors.fg },
-  stageRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: spacing.sm },
-  weekText: { ...typography.subhead, color: colors.accent, fontWeight: '500' },
-  stageMotto: {
-    ...typography.footnote,
-    color: colors.fgSecondary,
-    marginTop: spacing.xs,
-    lineHeight: 18,
-  },
-
-  // 每日小贴士
-  tipCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.md,
-    backgroundColor: colors.accentLight,
-    borderRadius: radius.md,
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.md,
-    padding: spacing.lg,
-  },
-  tipIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.full,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tipBody: {
-    flex: 1,
-  },
-  tipLabelText: {
-    ...typography.caption2,
-    fontWeight: '600',
-    color: colors.accent,
-    letterSpacing: 0.8,
-    marginBottom: 3,
-  },
-  tipText: {
-    ...typography.callout,
-    color: colors.fg,
-    lineHeight: 23,
-  },
-
-  // 紧急关注（铃铛浮层：前后叠放的牌堆）
-  urgentStackWrap: {
-    width: '100%',
-    maxWidth: 400,
-  },
-  deckContainer: {
-    height: DECK_CARD_HEIGHT + 24,
-    marginTop: spacing.md,
-  },
-  deckHint: {
-    ...typography.caption1,
-    color: 'rgba(250, 248, 243, 0.85)',
-    textAlign: 'center',
-    marginTop: spacing.xs,
-    letterSpacing: 0.3,
-  },
-  deckSubHint: {
-    ...typography.caption2,
-    color: 'rgba(250, 248, 243, 0.55)',
-    textAlign: 'center',
-    marginTop: 2,
-    letterSpacing: 0.3,
-  },
-
-  // 展开平铺（整卡并排分页）：外层 Pressable 收缩包裹，maxWidth 撑不开，需显式宽度；
-  // 同时覆盖 urgentStackWrap 的 maxWidth: 400，否则会被钳回 400
-  flatStackWrap: {
-    width: flatRowW,
-    maxWidth: flatRowW,
-  },
-  flatRowWrap: {
-    width: '100%',
-    alignItems: 'center',
-    marginTop: spacing.md,
-  },
-  flatRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
-    // 两列时锁定行宽，防止宽面板下挤进第三列；末行不满时靠左，网格块整体仍由 flatRowWrap 居中
-    maxWidth: flatCols === 2 ? flatCardW * 2 + spacing.md : undefined,
-  },
-  urgentEmptyCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 0.5,
-    borderColor: colors.border,
-    paddingVertical: spacing.xxl,
-    paddingHorizontal: spacing.xl,
-    alignItems: 'center',
-    ...shadows.md,
-  },
-  urgentEmptyIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.surfaceSecondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
-  urgentEmptyText: {
-    ...typography.callout,
-    fontWeight: '600',
-    color: colors.fgSecondary,
-    marginBottom: spacing.xs,
-  },
-  urgentEmptyHint: {
-    ...typography.caption1,
-    color: colors.muted,
-    textAlign: 'center',
-  },
-  urgentAddPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    alignSelf: 'center',
-    marginTop: spacing.lg,
-    paddingVertical: spacing.sm + 2,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.full,
-    backgroundColor: colors.surface,
-    borderWidth: 0.5,
-    borderColor: colors.dangerBorder,
-    ...shadows.sm,
-  },
-  urgentAddPillText: {
-    ...typography.footnote,
-    fontWeight: '600',
-    color: colors.error,
-  },
-  urgentFab: {
-    position: 'absolute',
-    right: spacing.xl,
-    bottom: 90,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.error,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: colors.error,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-
-  // 紧急关注弹窗
-  urgentModalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: spacing.xl,
-  },
-  urgentModalContent: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    padding: spacing.xl,
-    width: '100%',
-    maxWidth: 400,
-  },
-  urgentModalTitle: {
-    ...typography.title3,
-    fontWeight: '700',
-    color: colors.fg,
-    marginBottom: spacing.md,
-  },
-  urgentModalInput: {
-    ...typography.callout,
-    color: colors.fg,
-    backgroundColor: colors.surfaceSecondary,
-    borderRadius: 10,
-    padding: spacing.md,
-    minHeight: 80,
-    textAlignVertical: 'top',
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: spacing.md,
-  },
-  urgentModalActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: spacing.sm,
-  },
-  urgentModalCancel: {
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    borderRadius: 8,
-  },
-  urgentModalCancelText: {
-    ...typography.callout,
-    color: colors.muted,
-  },
-  urgentModalSave: {
-    backgroundColor: colors.accent,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    borderRadius: 8,
-  },
-  urgentModalSaveDisabled: {
-    opacity: 0.5,
-  },
-  urgentModalSaveText: {
-    ...typography.callout,
-    fontWeight: '600',
-    color: '#fff',
-  },
-
-  // ===== 首页顶部并排卡片（孕期 / 宝宝大小） =====
-  topBar: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    marginBottom: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  topBarRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    flexShrink: 1,
-  },
-  bellBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  bellBadge: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
-    paddingHorizontal: 3,
-    backgroundColor: colors.error,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: colors.bg,
-  },
-  bellBadgeText: {
-    ...typography.caption2,
-    fontSize: 9,
-    lineHeight: 11,
-    fontWeight: '700',
-    color: '#fff',
-  },
-  topCardsRow: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.md,
-    gap: spacing.md,
-  },
-  // 极窄屏（<360dp，或系统显示大小放大后等效宽度）并排会裁掉内容，改为上下堆叠
-  topCardsRowStacked: {
-    flexDirection: 'column',
-  },
-  topCard: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 0.5,
-    borderColor: colors.border,
-    overflow: 'hidden',
-  },
-  topCardBody: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-  },
-  topCardIconCol: {
-    width: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  topCardInfo: {
-    flex: 1,
-  },
-  bumpWeekSm: {
-    ...typography.subhead,
-    color: colors.fgSecondary,
-    marginTop: 2,
-  },
-  bumpFruit: {
-    ...typography.title3,
-    fontWeight: '700',
-    color: colors.fg,
-  },
-  bumpMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
-    flexWrap: 'wrap',
-  },
-  bumpMetaItem: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 3,
-  },
-  bumpMetaLabel: {
-    ...typography.caption2,
-    color: colors.muted,
-  },
-  bumpMetaValue: {
-    ...typography.callout,
-    fontWeight: '600',
-    color: colors.fg,
-  },
-  bumpMetaDivider: {
-    width: 12,
-    height: 14,
-    backgroundColor: colors.border,
-    flexShrink: 0,
-  },
-  bumpDesc: {
-    ...typography.footnote,
-    color: colors.fgSecondary,
-    lineHeight: 18,
-  },
-
-  // ===== 下次产检倒计时 =====
-  checkupCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    marginBottom: spacing.lg,
-    marginHorizontal: spacing.lg,
-    borderWidth: 0.5,
-    borderColor: colors.border,
-    overflow: 'hidden',
-  },
-  checkupHeader: {
-    backgroundColor: colors.surfaceSecondary,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  checkupHeaderTitle: {
-    ...typography.footnote,
-    fontWeight: '600',
-    color: colors.accent,
-    letterSpacing: 0.3,
-  },
-  checkupBody: {
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.lg,
-  },
-  checkupIconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.surfaceSecondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.md,
-  },
-  checkupRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  checkupInfo: {
-    flex: 1,
-  },
-  checkupLabel: {
-    ...typography.caption2,
-    color: colors.muted,
-    fontWeight: '500',
-    marginBottom: 2,
-    letterSpacing: 0.5,
-  },
-  checkupName: {
-    ...typography.callout,
-    fontWeight: '600',
-    color: colors.fg,
-  },
-  checkupCountdownWrap: {
-    alignItems: 'center',
-    backgroundColor: colors.accentLight,
-    borderRadius: radius.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    minWidth: 64,
-  },
-  checkupCountdownUrgent: {
-    backgroundColor: colors.dangerSurface,
-  },
-  checkupCountdownSoon: {
-    backgroundColor: colors.warningSurface,
-  },
-  checkupDaysNum: {
-    ...typography.title2,
-    fontWeight: '700',
-    color: colors.accent,
-  },
-  checkupDaysUrgent: {
-    color: colors.error,
-  },
-  checkupDaysSoon: {
-    color: colors.warning,
-  },
-  checkupDaysLabel: {
-    ...typography.caption2,
-    color: colors.muted,
-    marginTop: 1,
-  },
-  checkupDaysLabelUrgent: {
-    color: colors.error,
-  },
-  checkupDesc: {
-    ...typography.footnote,
-    color: colors.fgSecondary,
-    lineHeight: 20,
-    marginTop: spacing.md,
-    marginLeft: 0,
-    paddingTop: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  checkupFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.sm,
-  },
-  checkupHint: {
-    ...typography.caption2,
-    color: colors.muted,
-  },
-
-  // ===== 物品准备 / 心理支持入口按钮 =====
-  sectionRow: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.md,
-  },
-  sectionRowStacked: {
-    flexDirection: 'column',
-  },
-  sectionBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.md,
-    ...shadows.sm,
-  },
-  sectionBtnTitle: {
-    ...typography.callout,
-    fontWeight: '600',
-    color: colors.fg,
-    flex: 1,
-  },
-  sectionBtnBadge: {
-    minWidth: 20,
-    alignItems: 'center',
-    backgroundColor: colors.accent,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: radius.sm,
-  },
-  sectionBtnBadgeText: {
-    ...typography.caption2,
-    fontWeight: '600',
-    color: '#fff',
-  },
-
-  // ===== 心理支持详情样式 =====
-  supportTypeBadge: {
-    ...typography.caption2,
-    fontWeight: '600',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    overflow: 'hidden',
-    letterSpacing: 0.3,
-  },
-  supportTypeEmotion: { color: '#fff', backgroundColor: colors.accent },
-  supportTypeCommunication: { color: colors.accent, backgroundColor: colors.accentLight, borderWidth: 0.5, borderColor: colors.accent + '40' },
-  supportTypeAction: { color: '#fff', backgroundColor: colors.warning },
-  supportTypeKnowledge: { color: colors.muted, backgroundColor: 'transparent', borderWidth: 0.5, borderColor: colors.border },
-  supportContent: {
-    ...typography.subhead,
-    color: colors.fgSecondary,
-    lineHeight: 24,
-  },
-  supportTips: {
-    gap: spacing.sm,
-    paddingTop: spacing.sm,
-    borderTopWidth: 0.5,
-    borderTopColor: colors.divider,
-  },
-  supportTipRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.md,
-  },
-  supportTipIndex: {
-    ...typography.caption2,
-    color: colors.accent,
-    fontWeight: '600',
-    width: 22,
-    fontVariant: ['tabular-nums'],
-    marginTop: 1,
-  },
-  supportTipText: {
-    ...typography.footnote,
-    color: colors.fg,
-    lineHeight: 21,
-    flex: 1,
-  },
-
-}), [colors, isDark, flatRowW]);
-
+  // 物品准备 + 心理支持
   // 物品准备 + 心理支持
   const [presetItems, setPresetItems] = useState<PresetItem[]>([]);
   const [userPreparations, setUserPreparations] = useState<UserPreparation[]>([]);
@@ -1614,6 +339,18 @@ export default function HomeScreen() {
     () => supportTips.slice(supportSafePage * flatPerPage, (supportSafePage + 1) * flatPerPage),
     [supportTips, supportSafePage, flatPerPage],
   );
+  const prepSwipeHandlers = useFlatPageSwipe({
+    enabled: prepFlat,
+    page: prepSafePage,
+    pageCount: prepPageCount,
+    onChange: setPrepPage,
+  });
+  const supportSwipeHandlers = useFlatPageSwipe({
+    enabled: supportFlat && !selectedTip,
+    page: supportSafePage,
+    pageCount: supportPageCount,
+    onChange: setSupportPage,
+  });
 
   const togglePrepMode = () => {
     prepModeAnim.setValue(0);
@@ -1696,17 +433,20 @@ export default function HomeScreen() {
     });
   };
 
-  const periods = [state.stage];
   useEffect(() => {
     if (!user) return;
+    // state.stage 初始化时是默认阶段，随后才切到实际阶段，两轮请求会竞态：
+    // 旧响应可能后到并覆盖新数据，因此用 cancelled 丢弃过期结果
+    let cancelled = false;
     (async () => {
       try {
         const babyId = state.currentBabyId;
         const [items, support, preps] = await Promise.all([
-          getPresetItemsByPeriods(periods),
-          getPsychologicalSupportByPeriods(periods),
+          getPresetItemsByPeriods([state.stage]),
+          getPsychologicalSupportByPeriods([state.stage]),
           babyId ? getUserPreparations(user.id, babyId) : Promise.resolve([]),
         ]);
+        if (cancelled) return;
         setPresetItems(items);
         setSupportTips(support);
         setUserPreparations(preps);
@@ -1714,7 +454,8 @@ export default function HomeScreen() {
         console.error('Failed to load items/support:', e);
       }
     })();
-  }, [user, state.stage]);
+    return () => { cancelled = true; };
+  }, [user, state.stage, state.currentBabyId]);
 
   const applyPreparation = async (itemId: string, status: 'prepared' | 'not_prepared' | 'not_needed') => {
     if (!user || !state.currentBabyId) return;
@@ -1780,18 +521,6 @@ export default function HomeScreen() {
     }
   };
 
-  // 首次登录引导
-  useEffect(() => {
-    if (!user) return;
-    loadActiveTools(user.id).then(tools => setActiveTools(tools));
-  }, [user]);
-
-  const activeToolsRef = useRef(activeTools);
-  activeToolsRef.current = activeTools;
-  useEffect(() => {
-    if (!user) return;
-    saveActiveTools(user.id, activeToolsRef.current);
-  }, [activeTools, user]);
 
   if (authLoading || state.loading) {
     return (
@@ -2105,6 +834,7 @@ export default function HomeScreen() {
             ]}
           >
             <Pressable onPress={e => e.stopPropagation()}>
+              <View {...urgentSwipeHandlers}>
               <ScrollView
                 style={urgentFlat ? { maxHeight: flatPanelMaxH } : undefined}
                 contentContainerStyle={urgentFlat ? { paddingVertical: spacing.sm } : undefined}
@@ -2198,6 +928,7 @@ export default function HomeScreen() {
                 <Text style={styles.urgentAddPillText}>新增关注</Text>
               </TouchableOpacity>
               </ScrollView>
+              </View>
             </Pressable>
           </Animated.View>
         </Pressable>
@@ -2220,6 +951,7 @@ export default function HomeScreen() {
             ]}
           >
             <Pressable onPress={e => e.stopPropagation()}>
+              <View {...prepSwipeHandlers}>
               <ScrollView
                 style={prepFlat ? { maxHeight: flatPanelMaxH } : undefined}
                 contentContainerStyle={prepFlat ? { paddingVertical: spacing.sm } : undefined}
@@ -2298,9 +1030,12 @@ export default function HomeScreen() {
                 </>
               )}
               </Animated.View>
-              <Text style={styles.deckSubHint}>左滑标记完成 · 右滑删除</Text>
+              <Text style={styles.deckSubHint}>
+                {prepFlat ? '点按卡片切换完成状态' : '左滑标记完成 · 右滑删除'}
+              </Text>
               <DeckToggleButton expanded={prepFlat} onPress={togglePrepMode} />
               </ScrollView>
+              </View>
             </Pressable>
           </Animated.View>
         </Pressable>
@@ -2323,6 +1058,7 @@ export default function HomeScreen() {
             ]}
           >
             <Pressable onPress={e => e.stopPropagation()}>
+              <View {...supportSwipeHandlers}>
               <ScrollView
                 style={(supportFlat || selectedTip) ? { maxHeight: flatPanelMaxH } : undefined}
                 contentContainerStyle={(supportFlat || selectedTip) ? { paddingVertical: spacing.sm } : undefined}
@@ -2340,26 +1076,26 @@ export default function HomeScreen() {
                       : styles.supportTypeKnowledge;
                     return (
                       <>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md }}>
-                          <Text style={styles.urgentModalTitle}>{selectedTip.title}</Text>
-                          <Text style={[styles.supportTypeBadge, badgeStyle]}>{typeLabel}</Text>
+                        <View style={styles.supportDetailTitleRow}>
+                          <Text style={styles.supportDetailTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>{selectedTip.title}</Text>
+                          <Text style={[styles.supportTypeBadge, badgeStyle]} maxFontSizeMultiplier={MAX_FONT_SCALE}>{typeLabel}</Text>
                         </View>
                         <View style={{ borderLeftWidth: 2, borderLeftColor: colors.accentLight, paddingLeft: spacing.md, marginBottom: spacing.md }}>
-                          <Text style={styles.supportContent}>{selectedTip.content}</Text>
+                          <Text style={styles.supportContent} maxFontSizeMultiplier={MAX_FONT_SCALE}>{selectedTip.content}</Text>
                         </View>
                         {selectedTip.tips && selectedTip.tips.length > 0 && (
                           <View style={styles.supportTips}>
-                            <Text style={{ ...typography.callout, fontWeight: '600', marginBottom: spacing.sm }}>具体建议：</Text>
+                            <Text style={{ ...typography.callout, fontWeight: '600', marginBottom: spacing.sm }} maxFontSizeMultiplier={MAX_FONT_SCALE}>具体建议：</Text>
                             {selectedTip.tips.map((t, i) => (
                               <View key={i} style={styles.supportTipRow}>
-                                <Text style={styles.supportTipIndex}>{String(i + 1).padStart(2, '0')}</Text>
-                                <Text style={styles.supportTipText}>{t}</Text>
+                                <Text style={styles.supportTipIndex} maxFontSizeMultiplier={MAX_FONT_SCALE}>{String(i + 1).padStart(2, '0')}</Text>
+                                <Text style={styles.supportTipText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{t}</Text>
                               </View>
                             ))}
                           </View>
                         )}
                         <TouchableOpacity style={[styles.urgentModalSave, { marginTop: spacing.md }]} onPress={() => setSelectedTip(null)}>
-                          <Text style={styles.urgentModalSaveText}>返回</Text>
+                          <Text style={styles.urgentModalSaveText} maxFontSizeMultiplier={MAX_FONT_SCALE}>返回</Text>
                         </TouchableOpacity>
                       </>
                     );
@@ -2433,6 +1169,7 @@ export default function HomeScreen() {
                 </>
               )}
               </ScrollView>
+              </View>
             </Pressable>
           </Animated.View>
         </Pressable>

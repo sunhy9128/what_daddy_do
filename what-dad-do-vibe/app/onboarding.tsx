@@ -18,7 +18,7 @@ import { useAuth } from '../src/context/AuthContext';
 import { useApp } from '../src/context/AppContext';
 import { useColors } from '../src/context/ThemeContext';
 import { spacing, typography, radius, MAX_FONT_SCALE } from '../src/styles/tokens';
-import { AVAILABLE_TOOLS } from '../src/components/tools/Toolbar';
+import { AVAILABLE_TOOLS } from '../src/components/tools/registry';
 import { ToolDefinition } from '../src/components/tools/ToolBase';
 import { saveActiveTools, saveOnboardingCompleted, StoredToolInstance } from '../src/lib/storage';
 
@@ -33,7 +33,7 @@ interface FeatureCard {
 
 const FEATURES: FeatureCard[] = [
   { icon: 'calendar-outline', title: '智能任务', desc: '基于孕周智能生成每周任务，产检营养不再遗漏' },
-  { icon: 'grid-outline', title: '实用工具', desc: '21 个工具随用随选，宫缩胎动食物禁忌一站搞定' },
+  { icon: 'grid-outline', title: '实用工具', desc: `${AVAILABLE_TOOLS.length} 个工具随用随选，宫缩胎动食物禁忌一站搞定` },
   { icon: 'heart-outline', title: '情感陪伴', desc: '不只是工具，更是陪你和妈妈一起迎接新生命' },
 ];
 
@@ -116,6 +116,8 @@ export default function OnboardingScreen() {
       fontWeight: '700',
       color: colors.fg,
       textAlign: 'center',
+      // alignItems:'center' 的父级会让文本按最大内容宽度测量，窄屏+大字号时撑出屏幕
+      alignSelf: 'stretch',
       marginBottom: spacing.sm,
     },
     welcomeSubtitle: {
@@ -124,6 +126,7 @@ export default function OnboardingScreen() {
       textAlign: 'center',
       lineHeight: 22,
       paddingHorizontal: spacing.md,
+      alignSelf: 'stretch',
       marginBottom: spacing.xl,
     },
     featuresCol: {

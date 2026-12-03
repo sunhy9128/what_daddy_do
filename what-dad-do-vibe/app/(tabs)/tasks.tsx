@@ -522,11 +522,16 @@ export default function TasksScreen() {
   detailInfoLabel: {
     ...typography.callout,
     color: colors.muted,
+    flexShrink: 0,
   },
   detailInfoValue: {
     ...typography.callout,
     color: colors.fg,
     fontWeight: '600',
+    // 长值（如医院名称/地址）在窄屏或大字号下换行，而不是把行撑出卡片
+    flex: 1,
+    textAlign: 'right',
+    marginLeft: spacing.md,
   },
   flexButton: { flex: 1, minHeight: 44, borderRadius: radius.sm },
   deleteButton: { backgroundColor: colors.error },
@@ -1277,21 +1282,21 @@ export default function TasksScreen() {
                     {/* 信息行 */}
                     <View style={styles.detailInfoGroup}>
                       <View style={styles.detailInfoRow}>
-                        <Text style={styles.detailInfoLabel}>截止日期</Text>
-                        <Text style={[styles.detailInfoValue, !selectedTask.dueDate && { color: colors.muted }]}>
+                        <Text style={styles.detailInfoLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>截止日期</Text>
+                        <Text style={[styles.detailInfoValue, !selectedTask.dueDate && { color: colors.muted }]} maxFontSizeMultiplier={MAX_FONT_SCALE}>
                           {selectedTask.dueDate || '未预约'}
                         </Text>
                       </View>
                       {selectedTask.type === 'checkin' && (
                         <View style={styles.detailInfoRow}>
-                          <Text style={styles.detailInfoLabel}>连续打卡</Text>
-                          <Text style={styles.detailInfoValue}>{selectedTask.streakCount} 天</Text>
+                          <Text style={styles.detailInfoLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>连续打卡</Text>
+                          <Text style={styles.detailInfoValue} maxFontSizeMultiplier={MAX_FONT_SCALE}>{selectedTask.streakCount} 天</Text>
                         </View>
                       )}
                       {selectedTask.type === 'daily' && (
                         <View style={styles.detailInfoRow}>
-                          <Text style={styles.detailInfoLabel}>今日完成</Text>
-                          <Text style={styles.detailInfoValue}>{selectedTask.dailyCount} 次</Text>
+                          <Text style={styles.detailInfoLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>今日完成</Text>
+                          <Text style={styles.detailInfoValue} maxFontSizeMultiplier={MAX_FONT_SCALE}>{selectedTask.dailyCount} 次</Text>
                         </View>
                       )}
                     </View>
@@ -1311,14 +1316,14 @@ export default function TasksScreen() {
                           <View style={styles.detailInfoGroup}>
                             {hName && (
                               <View style={styles.detailInfoRow}>
-                                <Text style={styles.detailInfoLabel}><Ionicons name="medkit-outline" size={16} color={colors.fgSecondary} /> 产检医院</Text>
-                                <Text style={styles.detailInfoValue}>{hName}</Text>
+                                <Text style={styles.detailInfoLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}><Ionicons name="medkit-outline" size={16} color={colors.fgSecondary} /> 产检医院</Text>
+                                <Text style={styles.detailInfoValue} maxFontSizeMultiplier={MAX_FONT_SCALE}>{hName}</Text>
                               </View>
                             )}
                             {hAddr && (
                               <View style={styles.detailInfoRow}>
-                                <Text style={styles.detailInfoLabel}><Ionicons name="location-outline" size={16} color={colors.fgSecondary} /> 地址</Text>
-                                <Text style={[styles.detailInfoValue, { fontSize: 13 }]} numberOfLines={2}>{hAddr}</Text>
+                                <Text style={styles.detailInfoLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}><Ionicons name="location-outline" size={16} color={colors.fgSecondary} /> 地址</Text>
+                                <Text style={[styles.detailInfoValue, { fontSize: 13 }]} numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE}>{hAddr}</Text>
                               </View>
                             )}
                           </View>

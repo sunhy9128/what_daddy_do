@@ -16,13 +16,13 @@ const KEYS = {
   FEEDING_RECORDS:       (userId: string, babyId: string) => `feeding_records_${userId}_${babyId}`,
   PRENATAL_CHECKUPS:     (userId: string, babyId: string) => `prenatal_checkups_${userId}_${babyId}`,
   CHILD_CHECKUPS:        (userId: string, babyId: string) => `child_checkups_${userId}_${babyId}`,
+  CONTRACTION_RECORDS:   (userId: string, babyId: string) => `contraction_records_${userId}_${babyId}`,
+  KICK_RECORDS:          (userId: string, babyId: string) => `kick_records_${userId}_${babyId}`,
+  DAD_PREP:              (userId: string, babyId: string) => `dad_prep_${userId}_${babyId}`,
 
   // user-level: 跨宝宝共享
   ACTIVE_TOOLS:          (userId: string) => `user_tools_${userId}`,
   CURRENT_BABY:          (userId: string) => `current_baby_${userId}`,
-  CONTRACTION_RECORDS:   (userId: string) => `contraction_records_${userId}`,
-  KICK_RECORDS:          (userId: string) => `kick_records_${userId}`,
-  DAD_PREP:              (userId: string) => `dad_prep_${userId}`,
   ONBOARDING_COMPLETED:  (userId: string) => `onboarding_completed_${userId}`,
   NOTIFICATION_CONFIG:   (userId: string) => `notification_config_${userId}`,
 };
@@ -178,7 +178,7 @@ export async function saveFeedingRecords(userId: string, babyId: string, records
 }
 
 // =============================================================
-// 宫缩计时记录（user-level, 妈妈自身）
+// 宫缩计时记录（baby-level）
 // =============================================================
 export interface ContractionRecord {
   id: number;
@@ -189,19 +189,20 @@ export interface ContractionRecord {
   date: string;       // YYYY-MM-DD
 }
 
-export async function loadContractionRecords(userId: string): Promise<ContractionRecord[]> {
-  try {
-    const json = await AsyncStorage.getItem(KEYS.CONTRACTION_RECORDS(userId));
-    return json ? JSON.parse(json) : [];
-  } catch { return []; }
+export async function loadContractionRecords(userId: string, babyId: string): Promise<ContractionRecord[]> {
+  return loadBabyScoped<ContractionRecord[]>(
+    KEYS.CONTRACTION_RECORDS(userId, babyId),
+    `contraction_records_${userId}`,
+    []
+  );
 }
 
-export async function saveContractionRecords(userId: string, records: ContractionRecord[]): Promise<void> {
-  try { await AsyncStorage.setItem(KEYS.CONTRACTION_RECORDS(userId), JSON.stringify(records)); } catch (e) { console.error('saveContractionRecords failed', e); }
+export async function saveContractionRecords(userId: string, babyId: string, records: ContractionRecord[]): Promise<void> {
+  return saveBabyScoped(KEYS.CONTRACTION_RECORDS(userId, babyId), records);
 }
 
 // =============================================================
-// 胎动计数记录（user-level, 妈妈自身）
+// 胎动计数记录（baby-level）
 // =============================================================
 export interface KickRecordData {
   date: string;       // YYYY-MM-DD
@@ -209,15 +210,16 @@ export interface KickRecordData {
   sessions: { startTime: string; endTime?: string; count: number }[];
 }
 
-export async function loadKickRecords(userId: string): Promise<KickRecordData[]> {
-  try {
-    const json = await AsyncStorage.getItem(KEYS.KICK_RECORDS(userId));
-    return json ? JSON.parse(json) : [];
-  } catch { return []; }
+export async function loadKickRecords(userId: string, babyId: string): Promise<KickRecordData[]> {
+  return loadBabyScoped<KickRecordData[]>(
+    KEYS.KICK_RECORDS(userId, babyId),
+    `kick_records_${userId}`,
+    []
+  );
 }
 
-export async function saveKickRecords(userId: string, records: KickRecordData[]): Promise<void> {
-  try { await AsyncStorage.setItem(KEYS.KICK_RECORDS(userId), JSON.stringify(records)); } catch (e) { console.error('saveKickRecords failed', e); }
+export async function saveKickRecords(userId: string, babyId: string, records: KickRecordData[]): Promise<void> {
+  return saveBabyScoped(KEYS.KICK_RECORDS(userId, babyId), records);
 }
 
 // =============================================================
@@ -281,7 +283,7 @@ export async function saveChildCheckupRecords(userId: string, babyId: string, re
 }
 
 // =============================================================
-// 分娩准备清单（user-level, 爸爸自身）
+// 分娩准备清单（baby-level）
 // =============================================================
 export interface DadPrepItem {
   id: string;
@@ -317,15 +319,16 @@ export const DAD_PREP_ITEMS: DadPrepItem[] = [
   { id: 'dp-calm', name: '做一次深呼吸', description: '和心理准备：你准备好了，一切都会顺利的', phase: 't-1', category: '心理' },
 ];
 
-export async function loadDadPrepProgress(userId: string): Promise<DadPrepProgress[]> {
-  try {
-    const json = await AsyncStorage.getItem(KEYS.DAD_PREP(userId));
-    return json ? JSON.parse(json) : [];
-  } catch { return []; }
+export async function loadDadPrepProgress(userId: string, babyId: string): Promise<DadPrepProgress[]> {
+  return loadBabyScoped<DadPrepProgress[]>(
+    KEYS.DAD_PREP(userId, babyId),
+    `dad_prep_${userId}`,
+    []
+  );
 }
 
-export async function saveDadPrepProgress(userId: string, progress: DadPrepProgress[]): Promise<void> {
-  try { await AsyncStorage.setItem(KEYS.DAD_PREP(userId), JSON.stringify(progress)); } catch (e) { console.error('saveDadPrepProgress failed', e); }
+export async function saveDadPrepProgress(userId: string, babyId: string, progress: DadPrepProgress[]): Promise<void> {
+  return saveBabyScoped(KEYS.DAD_PREP(userId, babyId), progress);
 }
 
 // =============================================================
@@ -374,6 +377,9 @@ export async function purgeBabyStorage(userId: string, babyId: string): Promise<
     KEYS.FEEDING_RECORDS(userId, babyId),
     KEYS.PRENATAL_CHECKUPS(userId, babyId),
     KEYS.CHILD_CHECKUPS(userId, babyId),
+    KEYS.CONTRACTION_RECORDS(userId, babyId),
+    KEYS.KICK_RECORDS(userId, babyId),
+    KEYS.DAD_PREP(userId, babyId),
   ];
   await Promise.all(keysToRemove.map(k => AsyncStorage.removeItem(k).catch(() => {})));
 }

@@ -3,7 +3,7 @@ import { View, Text, TextInput, ScrollView, StyleSheet, TouchableOpacity } from 
 import { Ionicons } from '@expo/vector-icons';
 import { useColors, useTheme } from '../../context/ThemeContext';
 import { useApp } from '../../context/AppContext';
-import { radius, spacing, typography, shadows } from '../../styles/tokens';
+import { MAX_FONT_SCALE, radius, spacing, typography, shadows } from '../../styles/tokens';
 import { MEDICATION_DATA, MedicationSafety } from '../../lib/medication-safety-data';
 import { LoadingDot } from './ToolBase';
 
@@ -155,9 +155,17 @@ export function MedicationSafetyTool({ expanded }: { userId: string; babyGender?
     },
     filterRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
       justifyContent: 'space-between',
+      gap: spacing.xs,
       marginBottom: spacing.md,
+    },
+    filterCount: {
+      ...typography.caption1,
+      color: colors.muted,
+      flexShrink: 1,
+      textAlign: 'right',
     },
     stageFilterBtn: {
       flexDirection: 'row',
@@ -280,18 +288,18 @@ export function MedicationSafetyTool({ expanded }: { userId: string; babyGender?
             size={15}
             color={stageFilter ? colors.accent : colors.muted}
           />
-          <Text style={[styles.stageFilterText, stageFilter && styles.stageFilterTextActive]}>
+          <Text style={[styles.stageFilterText, stageFilter && styles.stageFilterTextActive]} maxFontSizeMultiplier={MAX_FONT_SCALE}>
             仅看{stageLabel}可用药
           </Text>
           {stageFilter && (
             <View style={styles.stageFilterBadge}>
-              <Text style={styles.stageFilterBadgeText}>隐藏{stageFilterCount}种</Text>
+              <Text style={styles.stageFilterBadgeText} maxFontSizeMultiplier={MAX_FONT_SCALE}>隐藏{stageFilterCount}种</Text>
             </View>
           )}
         </TouchableOpacity>
 
         {(hasSearch || activeCategory || stageFilter) && (
-          <Text style={{ ...typography.caption1, color: colors.muted }}>
+          <Text style={styles.filterCount} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
             共 {filtered.length} 种
           </Text>
         )}

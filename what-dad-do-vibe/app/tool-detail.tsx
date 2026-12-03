@@ -6,54 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../src/context/AuthContext';
 import { useColors } from '../src/context/ThemeContext';
 import { spacing, typography, radius, shadows } from '../src/styles/tokens';
-import { AVAILABLE_TOOLS } from '../src/components/tools/Toolbar';
-import { FeedingTimer } from '../src/components/tools/FeedingTimer';
-import { GrowthTracker } from '../src/components/tools/GrowthTracker';
-import { VaccineTracker } from '../src/components/tools/VaccineTracker';
-import { VaccineCalendar } from '../src/components/tools/VaccineCalendar';
-import { FoodSafetyTool } from '../src/components/tools/FoodSafety';
-import { PrenatalTimeline } from '../src/components/tools/PrenatalTimeline';
-import { ContractionTimer } from '../src/components/tools/ContractionTimer';
-import { KickCounter } from '../src/components/tools/KickCounter';
-import { HospitalBag } from '../src/components/tools/HospitalBag';
-import { MedicationSafetyTool } from '../src/components/tools/MedicationSafety';
-import { BabyMedicationSafetyTool } from '../src/components/tools/BabyMedicationSafety';
-import { BabyFoodRecipeTool } from '../src/components/tools/BabyFoodRecipe';
-import { ChildCheckupTool } from '../src/components/tools/ChildCheckup';
-import { DadDeliveryPrep } from '../src/components/tools/DadDeliveryPrep';
-
-interface ToolComponentProps {
-  userId: string;
-  babyGender?: string;
-  expanded?: boolean;
-}
-
-const TOOL_COMPONENTS: Record<string, React.FC<ToolComponentProps>> = {
-  'feeding-timer': FeedingTimer,
-  'growth-tracker': GrowthTracker,
-  'vaccine-tracker': VaccineTracker,
-  'vaccine-calendar': VaccineCalendar,
-  'food-safety': FoodSafetyTool,
-  'prenatal-timeline': PrenatalTimeline,
-  'contraction-timer': ContractionTimer,
-  'kick-counter': KickCounter,
-  'hospital-bag': HospitalBag,
-  'medication-safety': MedicationSafetyTool,
-  'baby-medication-safety': BabyMedicationSafetyTool,
-  'baby-food-recipe': BabyFoodRecipeTool,
-  'child-checkup': ChildCheckupTool,
-  'dad-delivery-prep': DadDeliveryPrep,
-};
-
-// 工具垂直对齐方式 — top 的顶对齐，其余默认 center 居中
-const TOOL_JUSTIFY: Record<string, 'center' | 'flex-start'> = {
-  'hospital-bag': 'flex-start',
-  'food-safety': 'flex-start',
-  'medication-safety': 'flex-start',
-  'baby-medication-safety': 'flex-start',
-  'baby-food-recipe': 'flex-start',
-  'child-checkup': 'flex-start',
-};
+import { getToolComponent, getToolDefinition, getToolJustify } from '../src/components/tools/registry';
 
 export default function ToolDetailPage() {
   const insets = useSafeAreaInsets();
@@ -62,9 +15,9 @@ export default function ToolDetailPage() {
   const { user } = useAuth();
   const colors = useColors();
 
-  const def = useMemo(() => AVAILABLE_TOOLS.find(t => t.id === toolId), [toolId]);
-  const Component = toolId ? TOOL_COMPONENTS[toolId] : undefined;
-  const justify = toolId ? (TOOL_JUSTIFY[toolId] || 'center') : 'center';
+  const def = useMemo(() => getToolDefinition(toolId), [toolId]);
+  const Component = getToolComponent(toolId);
+  const justify = getToolJustify(toolId);
 
   const styles = useMemo(() => StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.bg },

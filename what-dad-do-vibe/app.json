@@ -21,6 +21,7 @@
     },
     "android": {
       "package": "com.seansun.whatdaddovibe",
+      "permissions": ["INTERNET", "VIBRATE", "POST_NOTIFICATIONS"],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#F3F0EA"
@@ -41,7 +42,8 @@
         {
           "color": "#AE5D4C"
         }
-      ]
+      ],
+      "./plugins/withAndroidPermissions.js"
     ],
     "extra": {
       "router": {},

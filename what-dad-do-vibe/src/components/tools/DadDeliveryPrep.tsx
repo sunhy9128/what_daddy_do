@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../../context/ThemeContext';
+import { useApp } from '../../context/AppContext';
 import { radius, spacing, typography, shadows } from '../../styles/tokens';
 import {
   DAD_PREP_ITEMS, loadDadPrepProgress, saveDadPrepProgress,
@@ -26,16 +27,18 @@ const CATEGORY_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
 
 export function DadDeliveryPrep({ userId }: { userId: string; babyGender?: string }) {
   const colors = useColors();
+  const { state } = useApp();
+  const babyId = state.currentBabyId;
   const [progress, setProgress] = useState<Record<string, DadPrepProgress>>({});
   const [loading, setLoading] = useState(true);
   const [activePhase, setActivePhase] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!userId) { setLoading(false); return; }
+    if (!userId || !babyId) { setLoading(false); return; }
     setLoading(true);
     (async () => {
       try {
-        const data = await loadDadPrepProgress(userId);
+        const data = await loadDadPrepProgress(userId, babyId);
         const map: Record<string, DadPrepProgress> = {};
         for (const p of data) map[p.itemId] = p;
         setProgress(map);
@@ -45,12 +48,13 @@ export function DadDeliveryPrep({ userId }: { userId: string; babyGender?: strin
         setLoading(false);
       }
     })();
-  }, [userId]);
+  }, [userId, babyId]);
 
   const persistProgress = useCallback((newProgress: Record<string, DadPrepProgress>) => {
     setProgress(newProgress);
-    saveDadPrepProgress(userId, Object.values(newProgress));
-  }, [userId]);
+    if (!userId || !babyId) return;
+    saveDadPrepProgress(userId, babyId, Object.values(newProgress));
+  }, [userId, babyId]);
 
   const isPrepared = useCallback((itemId: string) => progress[itemId]?.isPrepared === true, [progress]);
 

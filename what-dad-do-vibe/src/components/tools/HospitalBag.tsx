@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../../context/ThemeContext';
-import { radius, spacing, typography } from '../../styles/tokens';
+import { MAX_FONT_SCALE, radius, spacing, typography } from '../../styles/tokens';
 import { getPresetItems, getUserPreparations, setUserPreparation } from '../../lib/api';
 import { PresetItem, UserPreparation } from '../../lib/supabase';
 import { useApp } from '../../context/AppContext';
@@ -198,17 +198,18 @@ export function HospitalBag({ userId, expanded }: { userId: string; babyGender?:
     filterChipTextActive: { color: '#fff', fontWeight: '600' },
 
     pagination: {
-      flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+      flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center',
       gap: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.xs,
     },
     paginationBtn: {
+      flexShrink: 0,
       flexDirection: 'row', alignItems: 'center', gap: 4,
       paddingHorizontal: spacing.md, paddingVertical: spacing.sm,
       borderRadius: radius.sm, backgroundColor: colors.surfaceSecondary,
     },
     paginationBtnDisabled: { opacity: 0.35 },
     paginationBtnText: { ...typography.footnote, fontWeight: '600', color: colors.fg },
-    paginationInfo: { ...typography.caption1, color: colors.muted },
+    paginationInfo: { ...typography.caption1, color: colors.muted, flexShrink: 1, textAlign: 'center' },
   }), [colors, expanded]);
 
   if (loading) {
@@ -329,15 +330,15 @@ export function HospitalBag({ userId, expanded }: { userId: string; babyGender?:
             disabled={page <= 1}
           >
             <Ionicons name="chevron-back" size={14} color={colors.fg} />
-            <Text style={styles.paginationBtnText}>上一页</Text>
+            <Text style={styles.paginationBtnText} maxFontSizeMultiplier={MAX_FONT_SCALE}>上一页</Text>
           </TouchableOpacity>
-          <Text style={styles.paginationInfo}>第 {page}/{totalPages} 页 · {pageStart}-{pageEnd}</Text>
+          <Text style={styles.paginationInfo} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>第 {page}/{totalPages} 页 · {pageStart}-{pageEnd}</Text>
           <TouchableOpacity
             style={[styles.paginationBtn, page >= totalPages && styles.paginationBtnDisabled]}
             onPress={() => setPage(p => Math.min(totalPages, p + 1))}
             disabled={page >= totalPages}
           >
-            <Text style={styles.paginationBtnText}>下一页</Text>
+            <Text style={styles.paginationBtnText} maxFontSizeMultiplier={MAX_FONT_SCALE}>下一页</Text>
             <Ionicons name="chevron-forward" size={14} color={colors.fg} />
           </TouchableOpacity>
         </View>

@@ -3,7 +3,7 @@ import { View, Text, TextInput, ScrollView, StyleSheet, TouchableOpacity } from 
 import { Ionicons } from '@expo/vector-icons';
 import { useColors, useTheme } from '../../context/ThemeContext';
 import { useApp } from '../../context/AppContext';
-import { radius, spacing, typography, shadows } from '../../styles/tokens';
+import { MAX_FONT_SCALE, radius, spacing, typography, shadows } from '../../styles/tokens';
 import { BABY_MEDICATION_DATA, BabyMedication } from '../../lib/baby-medication-safety-data';
 
 // ─── 安全等级 ───
@@ -167,9 +167,17 @@ export function BabyMedicationSafetyTool({ expanded }: { userId: string; babyGen
     },
     filterRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
       justifyContent: 'space-between',
+      gap: spacing.xs,
       marginBottom: spacing.md,
+    },
+    filterCount: {
+      ...typography.caption1,
+      color: colors.muted,
+      flexShrink: 1,
+      textAlign: 'right',
     },
     ageFilterBtn: {
       flexDirection: 'row',
@@ -309,12 +317,12 @@ export function BabyMedicationSafetyTool({ expanded }: { userId: string; babyGen
               size={15}
               color={ageFilter ? colors.accent : colors.muted}
             />
-            <Text style={[styles.ageFilterText, ageFilter && styles.ageFilterTextActive]}>
+            <Text style={[styles.ageFilterText, ageFilter && styles.ageFilterTextActive]} maxFontSizeMultiplier={MAX_FONT_SCALE}>
               仅看{currentPeriodLabel}可用药
             </Text>
             {ageFilter && (
               <View style={styles.ageFilterBadge}>
-                <Text style={styles.ageFilterBadgeText}>隐藏{ageFilterHiddenCount}种</Text>
+                <Text style={styles.ageFilterBadgeText} maxFontSizeMultiplier={MAX_FONT_SCALE}>隐藏{ageFilterHiddenCount}种</Text>
               </View>
             )}
           </TouchableOpacity>
@@ -326,7 +334,7 @@ export function BabyMedicationSafetyTool({ expanded }: { userId: string; babyGen
         )}
 
         {(hasSearch || activeCategory || ageFilter) && (
-          <Text style={{ ...typography.caption1, color: colors.muted }}>
+          <Text style={styles.filterCount} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
             共 {filtered.length} 种
           </Text>
         )}

@@ -142,7 +142,8 @@ export default function ProfileScreen() {
       marginBottom: spacing.md,
     },
     avatarText: { fontSize: 28, color: '#fff', fontWeight: '600' },
-    email: { ...typography.callout, color: colors.fg },
+    // 容器居中排列，长邮箱需要撑满可用宽度后再省略，避免撑破卡片
+    email: { ...typography.callout, color: colors.fg, alignSelf: 'stretch', textAlign: 'center' },
 
     // 分区
     section: { marginBottom: spacing.lg },

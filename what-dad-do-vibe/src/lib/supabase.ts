@@ -90,6 +90,7 @@ export interface FoodSafety {
   baby_1_3y: 'safe' | 'caution' | 'forbidden';
   note: string | null;
   sort_order: number;
+  created_at: string;
 }
 
 export interface Task {
@@ -203,7 +204,7 @@ export interface PresetItem {
   name: string;
   description: string | null;
   category: '喂养' | '洗护' | '衣物' | '睡眠' | '出行' | '妈妈用品' | '产后恢复' | '医疗' | '其他';
-  period: 'preconception' | 'first' | 'second' | 'third' | 'postpartum_0_3m' | 'postpartum_3_12m' | 'postpartum_1_3y';
+  period: 'preconception' | 'first' | 'second' | 'third' | 'postpartum';
   quantity_suggestion: string | null;
   preparation_timing: string | null;
   essential_level: 'essential' | 'recommended' | 'optional';
@@ -230,7 +231,7 @@ export interface PsychologicalSupport {
   id: string;
   title: string;
   content: string;
-  period: 'preconception' | 'first' | 'second' | 'third' | 'postpartum_0_3m' | 'postpartum_3_12m' | 'postpartum_1_3y';
+  period: 'preconception' | 'first' | 'second' | 'third' | 'postpartum';
   support_type: 'emotion' | 'communication' | 'action' | 'knowledge';
   tips: string[];
   sort_order: number;
@@ -245,7 +246,6 @@ export interface PsychologicalSupport {
 
 export interface WellChildVisit {
   id: number;
-  slug: string;
   name: string;
   age_label: string;
   min_age_days: number;
@@ -288,4 +288,46 @@ export interface UserWellChildRecord {
   notes: string | null;
   created_at: string;
   updated_at: string;
+}
+
+// 书籍推荐工具（迁移 025/026）
+export type BookAudience = 'child' | 'parent';
+export type BookStageKey = 'infant' | 'toddler' | 'preschool' | 'parent';
+
+export interface Book {
+  id: string;
+  title: string;
+  author: string;
+  cover_url: string | null;
+  publisher: string | null;
+  description: string;
+  audience: BookAudience;
+  min_months: number;
+  max_months: number | null;
+  category: string;
+  source_note: string | null;
+  source_url: string | null;
+  sort_order: number;
+  created_at: string;
+}
+
+export interface BookList {
+  id: string;
+  title: string;
+  subtitle: string;
+  stage_key: BookStageKey;
+  audience: BookAudience;
+  sort_order: number;
+  created_at: string;
+}
+
+export interface BookListItem {
+  book_list_id: string;
+  book_id: string;
+  sort_order: number;
+  highlight: string;
+}
+
+export interface BookWithHighlight extends Book {
+  highlight: string;
 }

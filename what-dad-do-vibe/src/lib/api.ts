@@ -1,4 +1,11 @@
-import { supabase, Task, Record, UrgentNote, Baby, Vaccine, VaccineDose, UserVaccination, PresetItem, UserPreparation, PsychologicalSupport, FoodSafety, WellChildVisit, WellChildCheckupItem } from '../lib/supabase';
+import { supabase, Task, Record, UrgentNote, Baby, Vaccine, VaccineDose, UserVaccination, PresetItem, UserPreparation, PsychologicalSupport, FoodSafety, WellChildVisit, WellChildCheckupItem, Book, BookList, BookListItem, BookWithHighlight } from '../lib/supabase';
+import { VACCINES } from './content/vaccines';
+import { VACCINE_DOSES } from './content/vaccine-doses';
+import { PRESET_ITEMS } from './content/preset-items';
+import { PSYCHOLOGICAL_SUPPORT } from './content/psychological-support';
+import { FOOD_SAFETY } from './content/food-safety';
+import { WELL_CHILD_VISITS } from './content/well-child-visits';
+import { WELL_CHILD_CHECKUP_ITEMS } from './content/well-child-checkup-items';
 
 // 孕期阶段
 // 任务 CRUD
@@ -179,17 +186,16 @@ export async function reorderBabies(userId: string, orderedIds: string[]): Promi
 }
 
 
-// 疫苗
+// 疫苗参考数据：代码单源（原 vaccines / vaccine_doses 表，2026-12 收敛）
 export async function getVaccines(): Promise<(Vaccine & { doses: VaccineDose[] })[]> {
-  const { data: vaccines, error: vErr } = await supabase.from('vaccines').select('*').order('id');
-  if (vErr) throw vErr;
-  const { data: doses, error: dErr } = await supabase.from('vaccine_doses').select('*').order('dose_number');
-  if (dErr) throw dErr;
-
-  return (vaccines || []).map(v => ({
-    ...v,
-    doses: (doses || []).filter(d => d.vaccine_id === v.id),
-  }));
+  return [...VACCINES]
+    .sort((a, b) => a.id - b.id)
+    .map(v => ({
+      ...v,
+      doses: VACCINE_DOSES
+        .filter(d => d.vaccine_id === v.id)
+        .sort((a, b) => a.dose_number - b.dose_number || a.id - b.id),
+    }));
 }
 
 export async function getUserVaccinations(userId: string, babyId: string): Promise<UserVaccination[]> {
@@ -229,31 +235,19 @@ export async function setVaccinationStatus(
 // 物品准备 API
 // ==========================================================
 
-// 获取物品准备列表（按 period 筛选）
+// 获取物品准备列表（按 period 筛选）——静态内容来自代码单源
 export async function getPresetItems(period?: string): Promise<PresetItem[]> {
-  let query = supabase
-    .from('preset_items')
-    .select('*')
-    .order('sort_order', { ascending: true });
-
-  if (period) {
-    query = query.eq('period', period);
-  }
-
-  const { data, error } = await query;
-  if (error) throw error;
-  return data || [];
+  return PRESET_ITEMS
+    .filter(item => !period || item.period === period)
+    .sort((a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id));
 }
 
 // 获取多个 period 的物品（用于跨阶段显示）
 export async function getPresetItemsByPeriods(periods: string[]): Promise<PresetItem[]> {
-  const { data, error } = await supabase
-    .from('preset_items')
-    .select('*')
-    .in('period', periods)
-    .order('sort_order', { ascending: true });
-  if (error) throw error;
-  return data || [];
+  const periodSet = new Set(periods);
+  return PRESET_ITEMS
+    .filter(item => periodSet.has(item.period))
+    .sort((a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id));
 }
 
 // 获取用户的物品准备状态
@@ -302,67 +296,104 @@ export async function setUserPreparation(
 // 心理支持 API
 // ==========================================================
 
-// 获取心理支持内容列表（按 period 筛选）
+// 获取心理支持内容列表（按 period 筛选）——静态内容来自代码单源
 export async function getPsychologicalSupport(period?: string): Promise<PsychologicalSupport[]> {
-  let query = supabase
-    .from('psychological_support')
-    .select('*')
-    .eq('is_published', true)
-    .order('sort_order', { ascending: true });
-
-  if (period) {
-    query = query.eq('period', period);
-  }
-
-  const { data, error } = await query;
-  if (error) throw error;
-  return data || [];
+  return PSYCHOLOGICAL_SUPPORT
+    .filter(item => item.is_published && (!period || item.period === period))
+    .sort((a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id));
 }
 
 // 获取多个 period 的心理支持内容
 export async function getPsychologicalSupportByPeriods(periods: string[]): Promise<PsychologicalSupport[]> {
-  const { data, error } = await supabase
-    .from('psychological_support')
-    .select('*')
-    .eq('is_published', true)
-    .in('period', periods)
-    .order('sort_order', { ascending: true });
-  if (error) throw error;
-  return data || [];
+  const periodSet = new Set(periods);
+  return PSYCHOLOGICAL_SUPPORT
+    .filter(item => item.is_published && periodSet.has(item.period))
+    .sort((a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id));
 }
 
-// 食物安全查询
+// 食物安全查询——静态内容来自代码单源
 export async function getFoodSafety(): Promise<FoodSafety[]> {
-  const { data, error } = await supabase
-    .from('food_safety')
-    .select('*')
-    .order('sort_order', { ascending: true });
-  if (error) throw error;
-  return data || [];
+  return [...FOOD_SAFETY].sort((a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id));
 }
 
 // =====================
 // 儿保检查 (Well-Child Checkup)
 // =====================
 
-/** 获取所有儿保时间点 */
+/** 获取所有儿保时间点——静态内容来自代码单源 */
 export async function getWellChildVisits(): Promise<WellChildVisit[]> {
-  const { data, error } = await supabase
-    .from('well_child_visits')
-    .select('*')
-    .order('sort_order', { ascending: true });
-  if (error) throw error;
-  return data || [];
+  return [...WELL_CHILD_VISITS].sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
 }
 
-/** 批量获取所有检查项目（按 visit_id 分组） */
+/** 批量获取所有检查项目（按 visit_id 分组）——静态内容来自代码单源 */
 export async function getAllCheckupItems(): Promise<WellChildCheckupItem[]> {
+  return [...WELL_CHILD_CHECKUP_ITEMS].sort(
+    (a, b) => a.visit_id - b.visit_id || a.sort_order - b.sort_order || a.id - b.id
+  );
+}
+
+// ==========================================================
+// 书籍推荐 API（迁移 025/026，DB 只读）
+// ==========================================================
+
+/** 获取全部书单分组（按 sort_order） */
+export async function getBookLists(): Promise<BookList[]> {
   const { data, error } = await supabase
-    .from('well_child_checkup_items')
+    .from('book_lists')
     .select('*')
-    .order('visit_id', { ascending: true })
     .order('sort_order', { ascending: true });
   if (error) throw error;
-  return data || [];
+  return (data || []) as BookList[];
+}
+
+/** 获取某个书单的书籍（含推荐语），按 sort_order 排序 */
+export async function getBooksByListId(listId: string): Promise<BookWithHighlight[]> {
+  const { data: items, error: itemsError } = await supabase
+    .from('book_list_items')
+    .select('*')
+    .eq('book_list_id', listId)
+    .order('sort_order', { ascending: true });
+  if (itemsError) throw itemsError;
+  const rows = (items || []) as BookListItem[];
+  if (rows.length === 0) return [];
+
+  const ids = rows.map(r => r.book_id);
+  const { data: books, error: booksError } = await supabase
+    .from('books')
+    .select('*')
+    .in('id', ids);
+  if (booksError) throw booksError;
+  const bookMap = new Map((books || []).map(b => [b.id, b as Book]));
+
+  // 保持关联表的排序，过滤掉缺失的书籍
+  return rows.flatMap(row => {
+    const book = bookMap.get(row.book_id);
+    return book ? [{ ...book, highlight: row.highlight }] : [];
+  });
+}
+
+/** 一次性获取所有书单及其书籍，减少往返 */
+export async function getAllBookListsWithBooks(): Promise<{ list: BookList; books: BookWithHighlight[] }[]> {
+  const [lists, items] = await Promise.all([
+    getBookLists(),
+    (async () => {
+      const { data, error } = await supabase.from('book_list_items').select('*').order('sort_order', { ascending: true });
+      if (error) throw error;
+      return (data || []) as BookListItem[];
+    })(),
+  ]);
+  const { data: bookRows, error: booksError } = await supabase.from('books').select('*');
+  if (booksError) throw booksError;
+  const bookMap = new Map((bookRows || []).map(b => [b.id, b as Book]));
+
+  return lists.map(list => ({
+    list,
+    books: items
+      .filter(item => item.book_list_id === list.id)
+      .flatMap(item => {
+        const book = bookMap.get(item.book_id);
+        return book ? [{ ...book, highlight: item.highlight }] : [];
+      }),
+  }));
 }
 
