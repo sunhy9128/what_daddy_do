@@ -97,6 +97,8 @@ export default function TabLayout() {
     <AuthGuard>
       <Tabs screenOptions={({ route }) => ({
         headerShown: false,
+        // 内容区切换动画：淡入淡出
+        animation: 'fade',
         tabBarShowLabel: false,
         tabBarAllowFontScaling: false,
         tabBarActiveTintColor: colors.accent,
