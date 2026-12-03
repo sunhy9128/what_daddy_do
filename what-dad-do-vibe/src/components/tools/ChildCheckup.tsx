@@ -68,7 +68,12 @@ export function ChildCheckupTool({ userId, expanded }: { userId: string; babyGen
         setRecordsLoading(false);
       }
     })();
-  }, [userId]);
+  }, [userId, state.currentBabyId]);
+
+  const getRecord = useCallback((visitId: number) =>
+    records.find(r => r.visitId === visitId),
+    [records]
+  );
 
   // ─── 数据就绪后，自动展开第一个未进行的节点 ───
   useEffect(() => {
@@ -77,17 +82,12 @@ export function ChildCheckupTool({ userId, expanded }: { userId: string; babyGen
     if (firstPending && !expandedCards.has(firstPending.id)) {
       setExpandedCards(new Set([firstPending.id]));
     }
-  }, [visits, records, dbLoading]);
+  }, [visits, records, dbLoading, expandedCards, getRecord]);
 
   const persist = useCallback((data: ChildCheckupRecord[]) => {
     setRecords(data);
     saveChildCheckupRecords(userId, state.currentBabyId!, data);
   }, [userId, state.currentBabyId]);
-
-  const getRecord = useCallback((visitId: number) =>
-    records.find(r => r.visitId === visitId),
-    [records]
-  );
 
   const getItemsForVisit = useCallback((visitId: number) =>
     checkupItems.filter(i => i.visit_id === visitId),

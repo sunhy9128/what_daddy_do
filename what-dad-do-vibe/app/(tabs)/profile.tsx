@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Platform, Switch, FlatList, Modal, Pressable } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Platform, Switch, FlatList, Modal } from 'react-native';
 import type { LayoutChangeEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +9,7 @@ import { useAuth } from '../../src/context/AuthContext';
 import { useApp } from '../../src/context/AppContext';
 import { useColors, useTheme } from '../../src/context/ThemeContext';
 import { Card } from '../../src/components/atoms';
-import { STAGES, calculateStageFromDueDate, calculateBirthAge } from '../../src/lib/stages';
+import { calculateStageFromDueDate, calculateBirthAge } from '../../src/lib/stages';
 import { spacing, radius, typography, MAX_FONT_SCALE } from '../../src/styles/tokens';
 import { loadNotificationConfig, saveNotificationConfig, NotificationConfig } from '../../src/lib/storage';
 import { requestNotificationPermissions, scheduleDailyCheckinReminder, cancelAllNotifications } from '../../src/lib/notifications';
@@ -85,7 +85,7 @@ export default function ProfileScreen() {
   }, [activeBabies.length]);
 
   // 使用可见项变化检测当前页（忽略滚动过程中的中间回调）
-  const onBabyViewable = useCallback(({ viewableItems }: { viewableItems: Array<{ index: number | null }> }) => {
+  const onBabyViewable = useCallback(({ viewableItems }: { viewableItems: { index: number | null }[] }) => {
     if (isScrolling.current) return;
     if (viewableItems.length > 0 && viewableItems[0].index !== null) {
       setBabyPageIndex(viewableItems[0].index);
@@ -119,7 +119,7 @@ export default function ProfileScreen() {
     try {
       await signOut();
       router.replace('/login');
-    } catch (error) {
+    } catch (_error) {
       if (Platform.OS === 'web') { window.alert('退出失败，请重试'); } else { Alert.alert('退出失败', '请重试'); }
     } finally {
       setSigningOut(false);
@@ -350,8 +350,7 @@ export default function ProfileScreen() {
                   onViewableItemsChanged={onBabyViewable}
                   viewabilityConfig={viewabilityConfig}
                   getItemLayout={(_, index) => ({ length: STEP_WIDTH, offset: STEP_WIDTH * index, index })}
-                  renderItem={({ item, index }) => {
-                const isLast = index === activeBabies.length - 1;
+                  renderItem={({ item }) => {
                 const cardWidth = CARD_WIDTH;
                 const calc = calculateStageFromDueDate(item.dueDate);
                 const isPostpartum = calc.stage === 'postpartum';
@@ -654,7 +653,7 @@ export default function ProfileScreen() {
                   >
                     <View style={styles.menuLeft}>
                       <View style={[styles.menuIcon, { backgroundColor: colors.accentLight }]}>
-                        <Ionicons name={item.icon as any} size={18} color={colors.accent} />
+                        <Ionicons name={item.icon as keyof typeof Ionicons.glyphMap} size={18} color={colors.accent} />
                       </View>
                       <View>
                         <Text style={styles.menuText}>{item.label}</Text>

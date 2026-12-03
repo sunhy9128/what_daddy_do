@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-nati
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../../context/ThemeContext';
 import { useApp } from '../../context/AppContext';
-import { radius, spacing, typography, shadows } from '../../styles/tokens';
+import { radius, spacing, typography } from '../../styles/tokens';
 import {
   DAD_PREP_ITEMS, loadDadPrepProgress, saveDadPrepProgress,
   DadPrepItem, DadPrepProgress,
@@ -14,15 +14,6 @@ const PHASE_CONFIG: Record<string, { label: string; icon: keyof typeof Ionicons.
   't-30': { label: '提前30天', icon: 'calendar-outline', desc: '从容准备' },
   't-7': { label: '提前7天', icon: 'time-outline', desc: '最后冲刺' },
   't-1': { label: '临产当天', icon: 'alert-circle-outline', desc: '随时出发' },
-};
-
-const CATEGORY_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
-  '行政': 'briefcase-outline',
-  '准备': 'settings-outline',
-  '物品': 'bag-outline',
-  '知识': 'book-outline',
-  '沟通': 'chatbubbles-outline',
-  '心理': 'heart-outline',
 };
 
 export function DadDeliveryPrep({ userId }: { userId: string; babyGender?: string }) {
@@ -95,7 +86,7 @@ export function DadDeliveryPrep({ userId }: { userId: string; babyGender?: strin
       if (isPrepared(item.id)) n++;
     }
     return n;
-  }, [DAD_PREP_ITEMS, isPrepared]);
+  }, [isPrepared]);
   const progressPct = totalCount > 0 ? Math.round((preparedCount / totalCount) * 100) : 0;
 
   const styles = useMemo(() => StyleSheet.create({

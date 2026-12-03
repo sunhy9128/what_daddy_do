@@ -5,7 +5,6 @@ import { useColors, useTheme } from '../../context/ThemeContext';
 import { useApp } from '../../context/AppContext';
 import { MAX_FONT_SCALE, radius, spacing, typography, shadows } from '../../styles/tokens';
 import { MEDICATION_DATA, MedicationSafety } from '../../lib/medication-safety-data';
-import { LoadingDot } from './ToolBase';
 
 // ─── 安全等级 ───
 const LEVEL_LABELS: Record<string, string> = {
@@ -103,7 +102,7 @@ export function MedicationSafetyTool({ expanded }: { userId: string; babyGender?
       return [...exact, ...fuzzy].slice(0, 40);
     }
     return activeCategory || stageFilter ? list : [];
-  }, [search, activeCategory, stageFilter, stagePeriodKey]);
+  }, [search, hasSearch, activeCategory, stageFilter, stagePeriodKey]);
 
   // 按孕期筛选后有多少条被排除
   const stageFilterCount = useMemo(() => {

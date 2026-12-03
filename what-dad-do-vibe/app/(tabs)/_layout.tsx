@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Tabs } from 'expo-router';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthGuard } from '../../src/components/AuthGuard';
@@ -29,19 +29,20 @@ const tabLabels: Record<string, string> = {
   profile: '我的',
 };
 
+const BAR_BASE_HEIGHT = 56;
+
 export default function TabLayout() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   // 自定义高度会覆盖 React Navigation 自带的 insets.bottom 计算，
   // 必须手动把底部安全区加进来，否则 edge-to-edge / 手势条机型上图标被顶出屏幕。
-  const barBaseHeight = Platform.OS === 'ios' ? 56 : 56;
   const bottomInset = insets.bottom > 0 ? insets.bottom : spacing.xs;
   const styles = useMemo(() => StyleSheet.create({
   tabBar: {
     backgroundColor: colors.surface,
     borderTopWidth: 0,
     elevation: 0,
-    height: barBaseHeight + bottomInset,
+    height: BAR_BASE_HEIGHT + bottomInset,
     paddingTop: spacing.sm,
     paddingBottom: bottomInset,
   },

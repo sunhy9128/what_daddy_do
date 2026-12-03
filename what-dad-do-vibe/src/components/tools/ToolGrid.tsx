@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useRef, useCallback } from 'react';
-import { View, Text, TouchableOpacity, Modal, Pressable, StyleSheet, Animated, LayoutAnimation, Platform, ScrollView, Easing } from 'react-native';
+import { View, Text, TouchableOpacity, Modal, Pressable, StyleSheet, Animated, LayoutAnimation, Platform, ScrollView, Easing, LayoutChangeEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../../context/ThemeContext';
 import { spacing, typography, radius, MAX_FONT_SCALE } from '../../styles/tokens';
@@ -38,7 +38,7 @@ export function ToolGrid({ tools, currentStage, onToolPress, onAddTool, onRemove
   const slideAnim = useRef(new Animated.Value(0)).current;
   const gridWidthRef = useRef(300);
 
-  const handleGridLayout = useCallback((e: any) => {
+  const handleGridLayout = useCallback((e: LayoutChangeEvent) => {
     gridWidthRef.current = e.nativeEvent.layout.width;
   }, []);
 

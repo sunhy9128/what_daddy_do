@@ -15,7 +15,7 @@ export function AuthGuard({ children, redirectTo = '/login' }: AuthGuardProps) {
     if (!loading && !session) {
       router.replace(redirectTo);
     }
-  }, [session, loading, redirectTo]);
+  }, [session, loading, redirectTo, router]);
 
   if (!session) {
     return null;

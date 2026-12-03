@@ -13,7 +13,6 @@ export default function ProfileEditScreen() {
   const router = useRouter();
   const { user } = useAuth();
 
-  const [nickname, setNickname] = useState(user?.user_metadata?.nickname || '');
   const [curPwd, setCurPwd] = useState('');
   const [newPwd, setNewPwd] = useState('');
   const [confirmPwd, setConfirmPwd] = useState('');
@@ -122,8 +121,8 @@ export default function ProfileEditScreen() {
           { text: '确定', onPress: () => doLogout() },
         ]);
       }
-    } catch (e: any) {
-      safeAlert('更新失败', e.message || '请确认当前密码正确');
+    } catch (e) {
+      safeAlert('更新失败', e instanceof Error ? e.message : '请确认当前密码正确');
     } finally {
       setSaving(false);
     }

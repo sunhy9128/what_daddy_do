@@ -171,7 +171,7 @@ export function BabyFoodRecipeTool({ expanded }: { userId: string; babyGender?: 
 
     // 无任何筛选条件时返回空（提示状态）
     return activeCategory || ageFilter || activeAllergen ? list : [];
-  }, [search, activeCategory, activeAllergen, ageFilter, babyAgeMonths]);
+  }, [search, hasSearch, activeCategory, activeAllergen, ageFilter, babyAgeMonths]);
 
   // 月龄筛选后隐藏的食谱数
   const ageFilterHiddenCount = useMemo(() => {

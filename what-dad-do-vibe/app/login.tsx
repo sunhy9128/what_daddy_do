@@ -51,7 +51,7 @@ export default function LoginScreen() {
     if (!authLoading && session) {
       router.replace('/(tabs)');
     }
-  }, [session, authLoading]);
+  }, [session, authLoading, router]);
 
   if (authLoading) return null;
 
@@ -71,8 +71,8 @@ export default function LoginScreen() {
         await signIn(email, password);
         router.replace('/(tabs)');
       }
-    } catch (e: any) {
-      safeAlert('错误', e.message || '操作失败');
+    } catch (e) {
+      safeAlert('错误', e instanceof Error ? e.message : '操作失败');
     } finally {
       setLoading(false);
     }

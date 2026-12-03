@@ -29,6 +29,8 @@ import { useRecordActions } from './hooks/useRecordActions';
 import { useUrgentNoteActions } from './hooks/useUrgentNoteActions';
 import { useBabyActions } from './hooks/useBabyActions';
 import { ensurePresetTasksForBaby } from './ensurePresetTasks';
+import { initialState, reducer } from './types';
+import type { AppState, AppAction } from './types';
 
 // ─── 类型重导出（保持所有 useApp 调用者兼容） ───
 export type {
@@ -42,8 +44,6 @@ export type {
 
 // 额外导出 initialState / reducer 供测试和内部使用
 export { initialState, reducer } from './types';
-import { initialState, reducer } from './types';
-import type { AppState, AppAction } from './types';
 
 // ─── Context shape ───
 interface AppContextType {

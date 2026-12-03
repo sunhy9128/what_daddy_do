@@ -2,7 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import session from 'express-session';
 import { createClient } from '@supabase/supabase-js';
-import { readFileSync, existsSync } from 'fs';
+import { existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -288,7 +288,6 @@ app.get('/api/:resource', requireAuth, async (req, res) => {
   const { sort, order, page, perPage, filter } = parseQuery(req.query);
   const from = (page - 1) * perPage;
   const to = from + perPage - 1;
-  const pk = resource.pk || 'id';
 
   let query = supabase
     .from(resource.table)

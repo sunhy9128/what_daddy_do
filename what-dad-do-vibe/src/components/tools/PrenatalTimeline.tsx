@@ -3,7 +3,7 @@ import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, Modal 
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../../context/ThemeContext';
 import { useApp, Task } from '../../context/AppContext';
-import { radius, spacing, typography, shadows } from '../../styles/tokens';
+import { radius, spacing, typography } from '../../styles/tokens';
 import {
   loadPrenatalCheckupRecords, savePrenatalCheckupRecords,
   PrenatalCheckupRecord,
@@ -51,7 +51,7 @@ export function PrenatalTimeline({ userId, expanded }: { userId: string; babyGen
 
   // ─── 检查报告数据 ───
   const [checkups, setCheckups] = useState<PrenatalCheckupRecord[]>([]);
-  const [checkupsLoading, setCheckupsLoading] = useState(true);
+  const [, setCheckupsLoading] = useState(true);
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [formData, setFormData] = useState<Partial<PrenatalCheckupRecord>>({});
 
@@ -67,12 +67,12 @@ export function PrenatalTimeline({ userId, expanded }: { userId: string; babyGen
         setCheckupsLoading(false);
       }
     })();
-  }, [userId]);
+  }, [userId, state.currentBabyId]);
 
   const persistCheckups = useCallback((data: PrenatalCheckupRecord[]) => {
     setCheckups(data);
     savePrenatalCheckupRecords(userId, state.currentBabyId!, data);
-  }, [userId]);
+  }, [userId, state.currentBabyId]);
 
   const getCheckupForTask = useCallback((taskId: string) => checkups.find(c => c.taskId === taskId), [checkups]);
 
@@ -148,7 +148,7 @@ export function PrenatalTimeline({ userId, expanded }: { userId: string; babyGen
 
   const prenatalTasks = useMemo(() => {
     const tasks = state.tasks.filter(
-      t => t.type === 'prenatal' && STAGE_ORDER.includes(t.stage as any)
+      t => t.type === 'prenatal' && STAGE_ORDER.some(s => s === t.stage)
     );
     const stageRank: Record<string, number> = { first: 0, second: 1, third: 2 };
     return tasks.sort((a, b) => {

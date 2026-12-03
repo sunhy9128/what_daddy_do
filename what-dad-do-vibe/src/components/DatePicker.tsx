@@ -1,6 +1,6 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback } from 'react';
 import { View, Text, StyleSheet, Platform, TouchableOpacity } from 'react-native';
-import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import DateTimePicker, { DateTimePickerAndroid, DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useColors } from '../context/ThemeContext';
 import { spacing, typography, radius } from '../styles/tokens';
 
@@ -69,7 +69,7 @@ function IOSDatePicker({ value, onChange, minDate }: DatePickerProps) {
   const date = toDate(value);
   const min = minDate ? toDate(minDate) : undefined;
 
-  const handleChange = useCallback((_event: any, selectedDate?: Date) => {
+  const handleChange = useCallback((_event: DateTimePickerEvent, selectedDate?: Date) => {
     if (selectedDate) {
       onChange(toStr(selectedDate));
     }
@@ -91,7 +91,7 @@ function IOSDatePicker({ value, onChange, minDate }: DatePickerProps) {
 
 // ─── Android: 原生 DatePickerDialog (点击弹出) ──────────
 
-function AndroidDatePicker({ value, onChange, minDate, label }: DatePickerProps) {
+function AndroidDatePicker({ value, onChange, minDate, label: _label }: DatePickerProps) {
   const colors = useColors();
   const date = toDate(value);
   const min = minDate ? toDate(minDate) : undefined;

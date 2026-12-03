@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Tag } from '../atoms';
 import { useColors } from '../../context/ThemeContext';
-import { radius, spacing, typography, MAX_FONT_SCALE } from '../../styles/tokens';
+import { spacing, typography, MAX_FONT_SCALE } from '../../styles/tokens';
 
 interface TaskCardProps {
   title: string;
@@ -43,7 +43,6 @@ export function TaskCard({
   onPress,
   onToggle,
   onInfo,
-  onDelete,
   readOnly = false,
 }: TaskCardProps) {
   const isDaily = type === 'daily';

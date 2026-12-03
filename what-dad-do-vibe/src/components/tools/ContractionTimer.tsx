@@ -33,7 +33,7 @@ export function ContractionTimer({ userId }: { userId: string; babyGender?: stri
         setLoading(false);
       }
     })();
-  }, [userId, babyId]);
+  }, [userId, babyId, todayStr]);
 
   const persistRecords = useCallback((newRecords: ContractionRecord[]) => {
     if (!userId || !babyId) return;

@@ -19,7 +19,6 @@ export function KickCounter({ userId }: { userId: string; babyGender?: string })
   const [sessionActive, setSessionActive] = useState(false);
   const [sessionCount, setSessionCount] = useState(0);
   const [sessionStart, setSessionStart] = useState<string | null>(null);
-  const [remainingMin, setRemainingMin] = useState(SESSION_MINUTES);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const todayStr = new Date().toISOString().split('T')[0];
 
@@ -47,7 +46,7 @@ export function KickCounter({ userId }: { userId: string; babyGender?: string })
         setLoading(false);
       }
     })();
-  }, [userId, babyId]);
+  }, [userId, babyId, todayStr]);
 
   const isSessionActive = (startTime: string) => {
     const elapsed = (Date.now() - new Date(startTime).getTime()) / 60000;
@@ -60,7 +59,6 @@ export function KickCounter({ userId }: { userId: string; babyGender?: string })
     const update = () => {
       const elapsed = (Date.now() - new Date(sessionStart).getTime()) / 60000;
       const remaining = Math.max(0, SESSION_MINUTES - elapsed);
-      setRemainingMin(Math.ceil(remaining));
       if (remaining <= 0) {
         setSessionActive(false);
         if (timerRef.current) clearInterval(timerRef.current);
@@ -89,7 +87,6 @@ export function KickCounter({ userId }: { userId: string; babyGender?: string })
       setSessionActive(true);
       setSessionCount(1);
       setSessionStart(now);
-      setRemainingMin(SESSION_MINUTES);
 
       // 合并到现有记录，而不是替换
       const existing = records.find(r => r.date === todayStr);
@@ -169,7 +166,6 @@ export function KickCounter({ userId }: { userId: string; babyGender?: string })
 
   const todayData = records.find(r => r.date === todayStr);
   const totalToday = todayData?.count || 0;
-  const latestSession = todayData?.sessions[todayData.sessions.length - 1];
 
   const styles = useMemo(() => StyleSheet.create({
     container: { gap: spacing.lg },

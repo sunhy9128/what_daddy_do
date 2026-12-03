@@ -5,7 +5,7 @@ import { getVaccines, getUserVaccinations } from '../../lib/api';
 import { Vaccine, VaccineDose, UserVaccination } from '../../lib/supabase';
 import { useColors } from '../../context/ThemeContext';
 import { useApp } from '../../context/AppContext';
-import { radius, spacing, typography, shadows } from '../../styles/tokens';
+import { radius, spacing, typography } from '../../styles/tokens';
 import { LoadingDot } from './ToolBase';
 
 const NAME_W = 50; // 疫苗名称列宽度
@@ -53,7 +53,7 @@ export function VaccineCalendar({ userId, expanded }: { userId: string; babyGend
         setLoading(false);
       }
     })();
-  }, [userId]);
+  }, [userId, state.currentBabyId]);
 
   const period = PERIODS[periodIndex];
   const periodDoses = useMemo(() => {
@@ -78,7 +78,7 @@ export function VaccineCalendar({ userId, expanded }: { userId: string; babyGend
     return groupedByVax
       .map(({ vax, doses }) => ({
         vax,
-        doses: doses.filter(({ dose, isDone }) => {
+        doses: doses.filter(({ isDone }) => {
           if (isDone) return showDone;
           return vax.category === '免费' ? showFree : showPaid;
         }),

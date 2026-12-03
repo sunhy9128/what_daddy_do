@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { Calendar, DateData } from 'react-native-calendars';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../../context/AppContext';
@@ -33,7 +33,7 @@ export function TaskCalendar({ expanded }: { userId: string; babyGender?: string
 
   // 收集有 dueDate 的任务
   const tasksByDate = useMemo(() => {
-    const map: Record<string, Array<{ id: string; title: string; isCompleted: boolean; type: string; description?: string }>> = {};
+    const map: Record<string, { id: string; title: string; isCompleted: boolean; type: string; description?: string }[]> = {};
     for (const task of state.tasks) {
       if (!task.dueDate) continue;
       const dateKey = task.dueDate; // YYYY-MM-DD
@@ -104,7 +104,7 @@ export function TaskCalendar({ expanded }: { userId: string; babyGender?: string
     setCurrentMonth(month.dateString.slice(0, 7));
   };
 
-  // 日历主题
+  // 日历主题（react-native-calendars 未从入口导出 Theme 类型，这里省略可选字体字段即可）
   const calendarTheme = useMemo(() => ({
     backgroundColor: 'transparent',
     calendarBackground: 'transparent',
@@ -119,9 +119,6 @@ export function TaskCalendar({ expanded }: { userId: string; babyGender?: string
     arrowColor: colors.accent,
     monthTextColor: colors.fg,
     indicatorColor: colors.accent,
-    textDayFontFamily: undefined as any,
-    textMonthFontFamily: undefined as any,
-    textDayHeaderFontFamily: undefined as any,
     textDayFontSize: 14,
     textMonthFontSize: 16,
     textDayHeaderFontSize: 13,
@@ -135,7 +132,7 @@ export function TaskCalendar({ expanded }: { userId: string; babyGender?: string
         borderBottomColor: colors.border,
       },
     },
-  }), [colors, isDark]);
+  }), [colors]);
 
   const styles = useMemo(() => StyleSheet.create({
     container: {

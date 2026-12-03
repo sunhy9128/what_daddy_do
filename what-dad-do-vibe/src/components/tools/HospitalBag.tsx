@@ -8,18 +8,6 @@ import { PresetItem, UserPreparation } from '../../lib/supabase';
 import { useApp } from '../../context/AppContext';
 import { LoadingDot } from './ToolBase';
 
-const CATEGORY_ICONS: Record<string, React.ComponentProps<typeof Ionicons>['name']> = {
-  '妈妈用品': 'woman-outline',
-  '喂养': 'cafe-outline',
-  '洗护': 'water-outline',
-  '衣物': 'shirt-outline',
-  '睡眠': 'moon-outline',
-  '出行': 'car-outline',
-  '医疗': 'medkit-outline',
-  '产后恢复': 'fitness-outline',
-  '其他': 'ellipsis-horizontal-outline',
-};
-
 const LEVEL_LABELS: Record<string, string> = {
   essential: '必需',
   recommended: '推荐',
@@ -63,7 +51,7 @@ export function HospitalBag({ userId, expanded }: { userId: string; babyGender?:
         setLoading(false);
       }
     })();
-  }, [userId]);
+  }, [userId, state.currentBabyId]);
 
   // 按 category 分组
   const categories = useMemo(() => {
@@ -125,7 +113,7 @@ export function HospitalBag({ userId, expanded }: { userId: string; babyGender?:
     } finally {
       setTogglingId(null);
     }
-  }, [userId, isPrepared, togglingId]);
+  }, [userId, state.currentBabyId, isPrepared, togglingId]);
 
   // 切换分类或筛选时重置页码
   useEffect(() => { setPage(1); }, [activeCategory, showUnfinished]);

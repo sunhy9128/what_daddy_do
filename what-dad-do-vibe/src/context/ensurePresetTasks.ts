@@ -41,7 +41,7 @@ export async function addPresetTasks(userId: string, babyId: string, tasks: Pres
     for (const task of toInsert) {
       try {
         await supabase.from('tasks').insert(task);
-      } catch (e) {
+      } catch (_e) {
         console.error('Failed to create preset task:', task.title);
       }
     }

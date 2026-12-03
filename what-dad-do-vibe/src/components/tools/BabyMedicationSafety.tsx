@@ -115,7 +115,7 @@ export function BabyMedicationSafetyTool({ expanded }: { userId: string; babyGen
       return [...exact, ...fuzzy].slice(0, 40);
     }
     return activeCategory || ageFilter ? list : [];
-  }, [search, activeCategory, ageFilter, currentPeriodKey]);
+  }, [search, hasSearch, activeCategory, ageFilter, currentPeriodKey]);
 
   // 当前月龄下有多少禁用药品
   const ageFilterHiddenCount = useMemo(() => {

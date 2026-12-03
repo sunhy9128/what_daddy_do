@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, ViewProps } from 'react-native';
-import { radius, typography } from '../../styles/tokens';
+import { radius } from '../../styles/tokens';
 import { useColors } from '../../context/ThemeContext';
 
 interface AvatarProps extends ViewProps {

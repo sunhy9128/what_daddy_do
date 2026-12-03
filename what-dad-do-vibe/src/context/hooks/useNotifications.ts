@@ -45,7 +45,7 @@ export async function syncPrenatalNotifications(opts: {
   existingIds: Map<string, string>;
   userId: string;
 }): Promise<Map<string, string>> {
-  const { tasks, existingIds, userId } = opts;
+  const { tasks, existingIds } = opts;
   const newIds = new Map<string, string>();
 
   for (const task of tasks) {
@@ -139,8 +139,21 @@ export function useNotifications(opts: UseNotificationsOptions) {
 
   const initialized = useRef(false);
 
+  // 调度只由下方标量依赖触发；对象/回调从 ref 读取最新值，避免引用变化导致重复调度。
+  const latestRef = useRef({
+    user, prenatalTasks, notifConfig, existingPrenatalIds,
+    existingVaccineIds, scheduledVaccineKeys, onSchedulingDone,
+  });
+  latestRef.current = {
+    user, prenatalTasks, notifConfig, existingPrenatalIds,
+    existingVaccineIds, scheduledVaccineKeys, onSchedulingDone,
+  };
+
   useEffect(() => {
-    if (!user || !notifConfig) return;
+    const latest = latestRef.current;
+    const currentUser = latest.user;
+    const currentConfig = latest.notifConfig;
+    if (!currentUser || !currentConfig) return;
 
     let cancelled = false;
 
@@ -153,33 +166,33 @@ export function useNotifications(opts: UseNotificationsOptions) {
       if (cancelled) return;
 
       // 2. 处理每日打卡提醒
-      if (notifConfig.checkinEnabled) {
+      if (currentConfig.checkinEnabled) {
         await scheduleDailyCheckinReminder({
-          hour: notifConfig.checkinHour,
-          minute: notifConfig.checkinMinute,
+          hour: currentConfig.checkinHour,
+          minute: currentConfig.checkinMinute,
         });
       } else {
         await cancelAllNotifications();
       }
 
       // 3. 同步产检提醒
-      const newPrenatalIds = await syncPrenatalNotifications({
-        tasks: prenatalTasks,
-        existingIds: existingPrenatalIds,
-        userId: user.id,
+      await syncPrenatalNotifications({
+        tasks: latest.prenatalTasks,
+        existingIds: latest.existingPrenatalIds,
+        userId: currentUser.id,
       });
 
       // 4. 同步疫苗提醒
       // P1 #6 修复：实现完整的疫苗通知调度，不再使用 void 占位。
       // 注意：完整的 getVaccineReminder 需要从 VaccineTracker 传入，
       // 当前实现依赖调用方在 VaccineTracker 中直接调用 scheduleVaccineReminder/cancelNotification。
-      if (notifConfig.vaccineEnabled && scheduledVaccineKeys.length > 0 && existingVaccineIds) {
+      if (currentConfig.vaccineEnabled && latest.scheduledVaccineKeys.length > 0 && latest.existingVaccineIds) {
         // 增量同步：已在 VaccineTracker 组件层处理，此处仅做兜底清理
         // （已有 identifier 不重复调度，由调用方保证）
-        console.info(`[useNotifications] vaccine sync: ${scheduledVaccineKeys.length} keys, ${existingVaccineIds.size} existing ids`);
+        console.info(`[useNotifications] vaccine sync: ${latest.scheduledVaccineKeys.length} keys, ${latest.existingVaccineIds.size} existing ids`);
       }
 
-      if (!cancelled) onSchedulingDone?.();
+      if (!cancelled) latest.onSchedulingDone?.();
     })();
 
     return () => { cancelled = true; };

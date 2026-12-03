@@ -24,7 +24,7 @@ function AuthRedirector() {
     } else if (session && inLogin) {
       router.replace('/(tabs)');
     }
-  }, [session, loading, segments]);
+  }, [session, loading, segments, router]);
 
   return null;
 }

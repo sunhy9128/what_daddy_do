@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Animated, PanResponder, Platform, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../../context/ThemeContext';
@@ -47,7 +47,7 @@ function SwipeActions({
   // 新的按下会重置标记，正常点按不受影响。
   useEffect(() => {
     if (Platform.OS !== 'web') return;
-    const node: any = wrapRef.current;
+    const node = wrapRef.current as unknown as HTMLElement | null;
     if (!node || typeof node.addEventListener !== 'function') return;
     const onMouseDown = () => { swallowClickRef.current = false; };
     const onClick = (e: MouseEvent) => {
@@ -80,9 +80,9 @@ function SwipeActions({
     actionText: { ...typography.caption1, fontWeight: '600', color: '#fff' },
   }), [colors, rightColor]);
 
-  const springBack = () => {
+  const springBack = useCallback(() => {
     Animated.spring(translateX, { toValue: 0, useNativeDriver: USE_NATIVE_DRIVER, bounciness: 0 }).start();
-  };
+  }, [translateX]);
 
   const panResponder = useMemo(
     () =>
@@ -111,7 +111,7 @@ function SwipeActions({
         // 滑动动作优先于父级横向翻页，避免拖到一半被翻页抢走
         onPanResponderTerminationRequest: () => false,
       }),
-    [onSwipeLeft, onSwipeRight, swipeEnabled],
+    [onSwipeLeft, onSwipeRight, swipeEnabled, springBack, translateX],
   );
 
   const leftOpacity = translateX.interpolate({

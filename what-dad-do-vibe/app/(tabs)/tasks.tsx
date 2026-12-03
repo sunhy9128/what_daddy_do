@@ -7,8 +7,7 @@ import { PregnancyStage, STAGE_LABELS } from '../../src/lib/stages';
 import { presetTasks as PRESET_TASKS, PresetTask } from '../../src/lib/preset-tasks';
 
 import { Card, ProgressBar, Tag, Button } from '../../src/components/atoms';
-import { TaskCard } from '../../src/components/molecules';
-import { StageTabs } from '../../src/components/molecules';
+import { TaskCard, StageTabs } from '../../src/components/molecules';
 import { CollapsibleGroup } from '../../src/components/organisms';
 // 物品准备/心理支持已迁移到首页（index.tsx）
 import { useColors } from '../../src/context/ThemeContext';
@@ -670,8 +669,8 @@ export default function TasksScreen() {
         dueDate: task.due_date,
       });
       safeAlert('成功', `已添加"${task.title}"`);
-    } catch (error: any) {
-      safeAlert('错误', error.message);
+    } catch (error) {
+      safeAlert('错误', error instanceof Error ? error.message : '操作失败');
     } finally {
       taskBusy.current = false;
     }
@@ -703,8 +702,8 @@ export default function TasksScreen() {
       setShowAddModal(false);
       const typeLabelMap: Record<string, string> = { prenatal: '产检', daily: '日常', checkin: '打卡' };
       safeAlert('成功', `任务已添加（${typeLabelMap[detectedType] || '日常'}）`);
-    } catch (error: any) {
-      safeAlert('错误', error.message);
+    } catch (error) {
+      safeAlert('错误', error instanceof Error ? error.message : '操作失败');
     } finally {
       setSavingTask(false);
     }
@@ -717,8 +716,8 @@ export default function TasksScreen() {
       await removeTask(taskId);
       setIsEditMode(false);
       setShowInfoModal(false);
-    } catch (error: any) {
-      safeAlert('错误', error.message);
+    } catch (error) {
+      safeAlert('错误', error instanceof Error ? error.message : '操作失败');
     } finally {
       taskBusy.current = false;
     }
@@ -793,8 +792,8 @@ export default function TasksScreen() {
       await updateTask(selectedTask.id, editUpdates);
       setIsEditMode(false);
       setShowInfoModal(false);
-    } catch (error: any) {
-      safeAlert('错误', error.message);
+    } catch (error) {
+      safeAlert('错误', error instanceof Error ? error.message : '操作失败');
     } finally {
       taskBusy.current = false;
     }
@@ -821,7 +820,7 @@ export default function TasksScreen() {
   }, [totalPresetPages, presetPageWidth]);
 
   // FlatList 可见项变化检测（更新指示器）
-  const onPresetViewable = useCallback(({ viewableItems }: { viewableItems: Array<{ index: number | null }> }) => {
+  const onPresetViewable = useCallback(({ viewableItems }: { viewableItems: { index: number | null }[] }) => {
     if (isPresetScrolling.current) return;
     if (viewableItems.length > 0 && viewableItems[0].index !== null) {
       setPresetPageIndex(viewableItems[0].index);
@@ -1004,7 +1003,7 @@ export default function TasksScreen() {
                   viewabilityConfig={presetViewabilityConfig}
                   getItemLayout={(_, index) => ({ length: presetPageWidth, offset: presetPageWidth * index, index })}
                   style={{ height: presetPageHeight }}
-                  renderItem={({ item: pageTasks, index: pageIndex }) => {
+                  renderItem={({ item: pageTasks }) => {
                     const pageWidth = presetPageWidth;
                     // 所有页（含末页）都左右留出 PRESET_GAP 间距：
                     //   - 左侧 padding 让首卡片不贴边

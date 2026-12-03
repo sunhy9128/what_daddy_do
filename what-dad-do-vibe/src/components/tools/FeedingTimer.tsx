@@ -39,7 +39,7 @@ export function FeedingTimer({ userId }: { userId: string; babyGender?: string }
         setLoading(false);
       }
     })();
-  }, [userId]);
+  }, [userId, state.currentBabyId, todayStr]);
 
   const persistRecords = (newRecords: FeedingRecord[]) => {
     if (!userId) return;

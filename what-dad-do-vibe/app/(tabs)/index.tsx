@@ -41,7 +41,7 @@ export default function HomeScreen() {
     const baby = state.babies.find(b => b.id === state.currentBabyId);
     if (!baby || baby.gender) return;
     router.replace(`/congratulations?babyId=${baby.id}`);
-  }, [session, state.currentBabyId, state.babies, state.stage]);
+  }, [session, state.currentBabyId, state.babies, state.stage, router]);
 
   const [showUrgentModal, setShowUrgentModal] = useState(false);
   const [showUrgentPanel, setShowUrgentPanel] = useState(false);

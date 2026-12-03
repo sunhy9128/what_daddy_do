@@ -41,7 +41,7 @@ export function BabySwitcher() {
     try {
       await updateBabyGender(editingBaby.id, '', undefined, undefined, trimmed);
       setEditingBaby(null);
-    } catch (e) {
+    } catch (_e) {
       // 统一使用 Alert 处理
       if (Platform.OS === 'web') {
         window.alert('保存失败，请重试');

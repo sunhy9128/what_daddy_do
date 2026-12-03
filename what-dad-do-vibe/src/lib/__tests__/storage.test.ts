@@ -38,7 +38,6 @@ import {
   KickRecordData,
   PrenatalCheckupRecord,
   ChildCheckupRecord,
-  DadPrepItem,
   DadPrepProgress,
   StoredToolInstance,
 } from '../storage';

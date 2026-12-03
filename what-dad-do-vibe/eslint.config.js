@@ -35,6 +35,15 @@ module.exports = [
     ],
   },
 
+  // admin-panel 是独立子项目，依赖装在 admin-panel/node_modules；
+  // 根级 ESLint 从根目录解析模块会误报 import/no-unresolved。
+  {
+    files: ['admin-panel/**/*.js'],
+    rules: {
+      'import/no-unresolved': 'off',
+    },
+  },
+
   // Node.js scripts（scripts/ 下的 .js 文件使用 Node 全局变量）
   {
     files: ['scripts/**/*.{js,mjs,cjs}'],

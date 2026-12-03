@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Modal, TextInput, Alert, Platform, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getVaccines, getUserVaccinations, setVaccinationStatus } from '../../lib/api';
@@ -46,7 +46,7 @@ export function VaccineTracker({ userId, expanded }: { userId: string; babyGende
         setLoading(false);
       }
     })();
-  }, [userId]);
+  }, [userId, state.currentBabyId]);
 
   const openConfirm = (doseId: number, current?: UserVaccination) => {
     const done = current?.is_vaccinated || false;
@@ -82,8 +82,9 @@ export function VaccineTracker({ userId, expanded }: { userId: string; babyGende
         setUserVax(prev => { const m = new Map(prev); m.set(selectedDose, res); return m; });
       }
       setShowModal(false);
-    } catch (e: any) {
-      if (Platform.OS === 'web') { window.alert('操作失败：' + (e.message || '未知错误')); } else { Alert.alert('操作失败', e.message); }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : '未知错误';
+      if (Platform.OS === 'web') { window.alert('操作失败：' + msg); } else { Alert.alert('操作失败', msg); }
     } finally {
       setSaving(false);
     }

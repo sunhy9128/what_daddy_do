@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, ViewProps } from 'react-native';
-import { spacing, typography } from '../../styles/tokens';
+import { typography } from '../../styles/tokens';
 import { useColors } from '../../context/ThemeContext';
 
 interface ProgressBarProps extends ViewProps {
@@ -8,7 +8,7 @@ interface ProgressBarProps extends ViewProps {
   showLabel?: boolean;
 }
 
-export function ProgressBar({ value, showLabel = false, style, ...props }: ProgressBarProps) {
+export function ProgressBar({ value, showLabel: _showLabel = false, style, ...props }: ProgressBarProps) {
   const colors = useColors();
   const percent = Math.min(100, Math.max(0, value));
   const styles = useMemo(() => StyleSheet.create({
@@ -42,7 +42,6 @@ export function ProgressRing({ value, size = 64, strokeWidth = 5, style, ...prop
   const percent = Math.min(100, Math.max(0, value));
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const dashOffset = circumference * (1 - percent / 100);
 
   const styles = useMemo(() => StyleSheet.create({
     ringContainer: {

@@ -37,7 +37,7 @@ function Button({ variant = 'primary', title, onPress, style, loading, disabled 
     disabled: {
       opacity: 0.6,
     },
-  }), [colors]);
+  }), []);
   return (
     <TouchableOpacity
       style={[

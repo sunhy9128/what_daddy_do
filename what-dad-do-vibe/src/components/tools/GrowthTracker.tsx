@@ -2,15 +2,15 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Alert, Platform, LayoutAnimation, UIManager } from 'react-native';
 import { useColors } from '../../context/ThemeContext';
 import { radius, spacing, typography, shadows } from '../../styles/tokens';
+import { Ionicons } from '@expo/vector-icons';
+import { GrowthChart } from './GrowthChart';
+import { loadGrowthRecords, saveGrowthRecords } from '../../lib/storage';
+import { useApp } from '../../context/AppContext';
+import { LoadingDot } from './ToolBase';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
-import { Ionicons } from '@expo/vector-icons';
-import { GrowthChart } from './GrowthChart';
-import { loadGrowthRecords, saveGrowthRecords, GrowthRecordData } from '../../lib/storage';
-import { useApp } from '../../context/AppContext';
-import { LoadingDot } from './ToolBase';
 
 interface GrowthRecord {
   month: number;
@@ -21,7 +21,7 @@ interface GrowthRecord {
 export function GrowthTracker({ userId, babyGender, expanded }: { userId: string; babyGender?: string; expanded?: boolean }) {
   const colors = useColors();
   const { state } = useApp();
-  const [gender, setGender] = useState<'boy' | 'girl'>(babyGender === 'girl' ? 'girl' : 'boy');
+  const gender: 'boy' | 'girl' = babyGender === 'girl' ? 'girl' : 'boy';
   const [month, setMonth] = useState('');
   const [height, setHeight] = useState('');
   const [weight, setWeight] = useState('');
@@ -42,7 +42,7 @@ export function GrowthTracker({ userId, babyGender, expanded }: { userId: string
         setLoading(false);
       }
     })();
-  }, [userId]);
+  }, [userId, state.currentBabyId]);
 
   const persistRecords = (newRecords: GrowthRecord[]) => {
     if (!userId) return;
@@ -98,8 +98,6 @@ export function GrowthTracker({ userId, babyGender, expanded }: { userId: string
     persistRecords(newRecords);
     setEditingIdx(null);
   };
-
-  const cancelEdit = () => setEditingIdx(null);
 
   const canSave = (() => {
     const m = parseInt(month, 10);

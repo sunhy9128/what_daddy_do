@@ -132,14 +132,6 @@ export interface UrgentNote {
   dismissed_at: string | null;
 }
 
-export interface PostComment {
-  id: string;
-  post_id: string;
-  user_id: string;
-  content: string;
-  created_at: string;
-}
-
 export interface Vaccine {
   id: number;
   name: string;
@@ -169,33 +161,6 @@ export interface UserVaccination {
   notes: string | null;
   created_at: string;
   updated_at: string;
-}
-
-export interface KnowledgeArticle {
-  id: number;
-  emoji: string;
-  title: string;
-  content: string;
-  read_time: string;
-  category: string;
-  stage: string | null;
-  source: string | null;
-  sort_order: number;
-  is_published: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CommunityPost {
-  id: string;
-  user_id: string;
-  author_name: string;
-  title: string;
-  content: string;
-  category: string;
-  likes: number;
-  comments: number;
-  created_at: string;
 }
 
 // 物品准备

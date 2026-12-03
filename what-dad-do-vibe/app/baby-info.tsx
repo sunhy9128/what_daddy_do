@@ -4,7 +4,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useApp } from '../src/context/AppContext';
-import { useAuth } from '../src/context/AuthContext';
 import { calculateStageFromDueDate, calculateBirthAge } from '../src/lib/stages';
 import { useColors, useTheme } from '../src/context/ThemeContext';
 import { spacing, radius, typography, shadows, MAX_FONT_SCALE } from '../src/styles/tokens';
@@ -15,7 +14,6 @@ export default function BabyInfoScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { state, addBaby, updateBabyGender, archiveBaby } = useApp();
-  const { user } = useAuth();
   const { babyId, mode, from } = useLocalSearchParams<{ babyId?: string; mode?: string; from?: string }>();
 
   const existingBaby = babyId
@@ -227,7 +225,7 @@ export default function BabyInfoScreen() {
       }
       safeAlert('保存成功', '孕期信息已更新');
       router.back();
-    } catch (error) {
+    } catch (_error) {
       safeAlert('保存失败', '请重试');
     } finally {
       setSaving(false);
