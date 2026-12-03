@@ -37,23 +37,7 @@ create policy "Users can delete their own urgent notes"
 -- 索引：按用户 + 活跃状态查询
 create index urgent_notes_user_active_idx on urgent_notes(user_id, is_active);
 
--- 种子数据函数（SECURITY DEFINER 绕过 RLS）
-create or replace function seed_urgent_notes(p_user_id uuid)
-returns void
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  -- 清除旧数据
-  delete from urgent_notes where user_id = p_user_id;
-
-  -- 插入示例
-  insert into urgent_notes (user_id, content) values
-    (p_user_id, '📌 观察明天是否还有红疹'),
-    (p_user_id, '💊 今天已经吃了3次退烧药，注意间隔6小时以上'),
-    (p_user_id, '💉 明天疫苗最后截止日，记得带上疫苗本'),
-    (p_user_id, '🫁 宝宝黄疸指数偏高，注意观察肤色变化'),
-    (p_user_id, '❤️ 妈妈血压偏高，今天早晚各测一次');
-end;
-$$;
+-- 已移除种子数据函数 seed_urgent_notes(uuid)：
+-- 该函数以 SECURITY DEFINER 绕过 RLS，且代码中无调用点，存在越权写入风险。
+-- 使用 if exists 保证迁移幂等，历史库中若已创建该函数也会被清除。
+drop function if exists seed_urgent_notes(uuid);

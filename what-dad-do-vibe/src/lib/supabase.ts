@@ -1,8 +1,15 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const supabaseUrl = 'https://bckqyruxcusaaarrpyif.supabase.co';
-const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJja3F5cnV4Y3VzYWFhcnJweWlmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwMzU4MTUsImV4cCI6MjA5MzYxMTgxNX0.2FOrt5mdReu_Agmf_oOHewDhITS7dwio-ZbB4aVHaKA';
+// Supabase 项目 URL 是公开配置，可保留默认值；客户端 key 必须从环境变量读取。
+// Expo 仅将 EXPO_PUBLIC_ 前缀的变量注入客户端包，请在 .env.local 中配置
+// EXPO_PUBLIC_SUPABASE_ANON_KEY（该文件已被 gitignore），不要在源码中硬编码。
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://bckqyruxcusaaarrpyif.supabase.co';
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+
+if (!supabaseAnonKey) {
+  throw new Error('缺少 EXPO_PUBLIC_SUPABASE_ANON_KEY，请在项目根目录 .env.local 中配置后重试（该文件已被 gitignore）。');
+}
 
 /**
  * AsyncStorage → Supabase Storage 适配层
