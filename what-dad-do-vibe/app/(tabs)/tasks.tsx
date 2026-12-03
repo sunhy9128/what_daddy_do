@@ -6,8 +6,7 @@ import { useAuth } from '../../src/context/AuthContext';
 import { PregnancyStage, STAGE_LABELS } from '../../src/lib/stages';
 
 import { Card, ProgressBar } from '../../src/components/atoms';
-import { TaskCard } from '../../src/components/molecules';
-import { StageTabs } from '../../src/components/molecules';
+import { TaskCard, StageTabs } from '../../src/components/molecules';
 import { CollapsibleGroup } from '../../src/components/organisms';
 // 物品准备/心理支持已迁移到首页（index.tsx）
 import { useColors } from '../../src/context/ThemeContext';
@@ -171,8 +170,8 @@ export default function TasksScreen() {
       setShowAddModal(false);
       const typeLabelMap: Record<string, string> = { prenatal: '产检', daily: '日常', checkin: '打卡' };
       safeAlert('成功', `任务已添加（${typeLabelMap[detectedType] || '日常'}）`);
-    } catch (error: any) {
-      safeAlert('错误', error.message);
+    } catch (error) {
+      safeAlert('错误', error instanceof Error ? error.message : '操作失败');
     } finally {
       setSavingTask(false);
     }
@@ -185,8 +184,8 @@ export default function TasksScreen() {
       await removeTask(taskId);
       setIsEditMode(false);
       setShowInfoModal(false);
-    } catch (error: any) {
-      safeAlert('错误', error.message);
+    } catch (error) {
+      safeAlert('错误', error instanceof Error ? error.message : '操作失败');
     } finally {
       taskBusy.current = false;
     }
@@ -261,8 +260,8 @@ export default function TasksScreen() {
       await updateTask(selectedTask.id, editUpdates);
       setIsEditMode(false);
       setShowInfoModal(false);
-    } catch (error: any) {
-      safeAlert('错误', error.message);
+    } catch (error) {
+      safeAlert('错误', error instanceof Error ? error.message : '操作失败');
     } finally {
       taskBusy.current = false;
     }
