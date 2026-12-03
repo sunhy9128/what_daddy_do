@@ -302,7 +302,7 @@ export function ToolGrid({ tools, currentStage, onToolPress, onAddTool, onRemove
       left: -200,
       right: -200,
       bottom: -200,
-      zIndex: 1,
+      zIndex: 0,
     },
     // ─── 分页指示器 ───
     pagination: {
