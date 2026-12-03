@@ -1,4 +1,4 @@
-import { supabase, Task, Record, UrgentNote, Baby, Vaccine, VaccineDose, UserVaccination, PresetItem, UserPreparation, PsychologicalSupport, FoodSafety, WellChildVisit, WellChildCheckupItem, Book, BookList, BookListItem, BookWithHighlight } from '../lib/supabase';
+import { supabase, Task, Record, UrgentNote, Baby, Vaccine, VaccineDose, UserVaccination, PresetItem, UserPreparation, PsychologicalSupport, FoodSafety, WellChildVisit, WellChildCheckupItem, Book, BookList, BookListItem, BookWithHighlight, DailyTip } from '../lib/supabase';
 import { VACCINES } from './content/vaccines';
 import { VACCINE_DOSES } from './content/vaccine-doses';
 import { PRESET_ITEMS } from './content/preset-items';
@@ -395,5 +395,16 @@ export async function getAllBookListsWithBooks(): Promise<{ list: BookList; book
         return book ? [{ ...book, highlight: item.highlight }] : [];
       }),
   }));
+}
+
+/** 按阶段获取每日提示（DB 只读，按 sort_order 排序） */
+export async function getDailyTipsByStage(stage: string): Promise<DailyTip[]> {
+  const { data, error } = await supabase
+    .from('daily_tips')
+    .select('*')
+    .eq('stage_key', stage)
+    .order('sort_order', { ascending: true });
+  if (error) throw error;
+  return (data || []) as DailyTip[];
 }
 

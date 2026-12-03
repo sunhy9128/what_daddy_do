@@ -331,3 +331,11 @@ export interface BookListItem {
 export interface BookWithHighlight extends Book {
   highlight: string;
 }
+
+export interface DailyTip {
+  id: string;
+  stage_key: string;
+  content: string;
+  sort_order: number;
+  created_at: string;
+}

@@ -7,8 +7,8 @@ import { useApp } from '../../src/context/AppContext';
 import { ToolGrid } from '../../src/components/tools/ToolGrid';
 import { BabySwitcher } from '../../src/components/BabySwitcher';
 import { useAuth } from '../../src/context/AuthContext';
-import { getPresetItemsByPeriods, getUserPreparations, setUserPreparation, getPsychologicalSupportByPeriods } from '../../src/lib/api';
-import { PresetItem, UserPreparation, PsychologicalSupport } from '../../src/lib/supabase';
+import { getPresetItemsByPeriods, getUserPreparations, setUserPreparation, getPsychologicalSupportByPeriods, getDailyTipsByStage } from '../../src/lib/api';
+import { PresetItem, UserPreparation, PsychologicalSupport, DailyTip } from '../../src/lib/supabase';
 
 import { useColors, useTheme } from '../../src/context/ThemeContext';
 import { spacing, typography, MAX_FONT_SCALE } from '../../src/styles/tokens';
@@ -26,67 +26,6 @@ import {
 import { DeckToggleButton, FlatPager, useFlatPageSwipe } from '../../src/components/home/DeckControls';
 import { createHomeStyles } from '../../src/components/home/homeStyles';
 import { useActiveTools } from '../../src/components/home/useActiveTools';
-
-
-const DAILY_TIPS: Record<string, string[]> = {
-  preconception: [
-    '备孕期间，准爸爸补充叶酸和锌，有助于提高精子质量。',
-    '戒烟戒酒至少3个月，给宝宝一个健康的开始。',
-    '避免泡温泉、蒸桑拿，高温会影响精子活力。',
-    '保持规律作息，每晚睡够7-8小时。',
-    '多吃富含锌的食物，如瘦肉、海鲜、坚果。',
-    '和准妈妈一起做孕前体检，了解双方身体状况。',
-    '避免久坐，每小时起来活动5-10分钟。',
-    '保持心情愉悦，压力太大会影响受孕几率。',
-  ],
-  first: [
-    '孕早期宝宝神经系统快速发育，爸爸要多陪准妈妈散步。',
-    '为准妈妈准备清淡易消化的食物，少食多餐。',
-    '陪准妈妈一起听产检结果，给她安全感。',
-    '孕早期避免性生活，减少流产风险。',
-    '陪准妈妈记录怀孕日记，留下美好回忆。',
-    '为准妈妈准备缓解孕吐的小零食，如姜糖。',
-    '学习孕期知识，了解这个阶段需要注意什么。',
-    '给准妈妈多一些拥抱和安慰，她可能情绪波动。',
-  ],
-  second: [
-    '孕中期是宝宝大脑发育黄金期，多和宝宝说话。',
-    '陪准妈妈做孕期瑜伽，增进感情又锻炼身体。',
-    '孕中期可以开始准备宝宝用品了列个清单。',
-    '每天花10分钟抚摸准妈妈的肚子，感受胎动。',
-    '陪准妈妈数胎动，这是了解宝宝健康的好方法。',
-    '孕中期睡眠质量可能下降，帮她准备孕妇枕。',
-    '可以开始给宝宝讲故事，进行语言胎教。',
-    '陪准妈妈拍照记录孕肚，留下珍贵纪念。',
-  ],
-  third: [
-    '准备好待产包，放在车里随时可以出发。',
-    '学习拉玛泽呼吸法，分娩时能帮到准妈妈。',
-    '了解分娩信号：见红、破水、规律宫缩。',
-    '和准妈妈讨论分娩计划，了解她的意愿。',
-    '提前规划去医院的路线和时间。',
-    '陪准妈妈练习分娩姿势，减轻分娩疼痛。',
-    '给宝宝准备安全的婴儿床和寝具。',
-    '准备好产后照顾妈妈和宝宝的一切。',
-  ],
-  postpartum: [
-    '宝宝哭闹时，爸爸的安抚声有独特效果。',
-    '换尿布时，用棉柔巾从前往后擦更干净。',
-    '喂奶后记得拍嗝，竖抱10-15分钟效果好。',
-    '每天给宝宝做抚触，促进发育又增进感情。',
-    '记录宝宝的吃奶、睡眠、排便规律。',
-    '让妈妈多休息，你来承担更多护理工作。',
-    '多和宝宝说话、唱歌，促进语言发育。',
-    '不要忽视妈妈的情绪，给她足够的关心。',
-  ],
-};
-
-function getDailyTip(stage: string): string {
-  const tips = DAILY_TIPS[stage] || DAILY_TIPS.preconception;
-  const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
-  return tips[dayOfYear % tips.length];
-}
-
 
 
 export default function HomeScreen() {
@@ -245,8 +184,6 @@ export default function HomeScreen() {
     return Math.ceil((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
   }, [nextPrenatal]);
 
-  const dailyTip = useMemo(() => getDailyTip(state.stage), [state.stage]);
-
   const bumpEntry = useMemo(() => {
     if (state.stage === 'preconception' || state.stage === 'postpartum' || !(state.weeksPregnant > 0)) return null;
     return BUMP_SIZE_DATA.reduce((best, curr) =>
@@ -264,6 +201,13 @@ export default function HomeScreen() {
   const [presetItems, setPresetItems] = useState<PresetItem[]>([]);
   const [userPreparations, setUserPreparations] = useState<UserPreparation[]>([]);
   const [supportTips, setSupportTips] = useState<PsychologicalSupport[]>([]);
+  const [dailyTips, setDailyTips] = useState<DailyTip[]>([]);
+
+  const dailyTip = useMemo(() => {
+    if (dailyTips.length === 0) return '正在为你准备今日贴士...';
+    const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
+    return dailyTips[dayOfYear % dailyTips.length].content;
+  }, [dailyTips]);
 
   // 物品准备牌堆：当前置顶卡索引与切牌动画进度
   const [prepDeckIndex, setPrepDeckIndex] = useState(0);
@@ -441,15 +385,17 @@ export default function HomeScreen() {
     (async () => {
       try {
         const babyId = state.currentBabyId;
-        const [items, support, preps] = await Promise.all([
+        const [items, support, preps, tips] = await Promise.all([
           getPresetItemsByPeriods([state.stage]),
           getPsychologicalSupportByPeriods([state.stage]),
           babyId ? getUserPreparations(user.id, babyId) : Promise.resolve([]),
+          getDailyTipsByStage(state.stage).catch(() => [] as DailyTip[]),
         ]);
         if (cancelled) return;
         setPresetItems(items);
         setSupportTips(support);
         setUserPreparations(preps);
+        setDailyTips(tips);
       } catch (e) {
         console.error('Failed to load items/support:', e);
       }
