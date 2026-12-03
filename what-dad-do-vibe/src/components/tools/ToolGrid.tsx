@@ -367,8 +367,6 @@ export function ToolGrid({ tools, currentStage, onToolPress, onAddTool, onRemove
       alignItems: 'center',
       gap: spacing.md,
       paddingVertical: spacing.md,
-      borderBottomWidth: 0.5,
-      borderBottomColor: colors.border,
     },
     pickerItemInfo: { flex: 1 },
     pickerItemName: { ...typography.callout, fontWeight: '600' },

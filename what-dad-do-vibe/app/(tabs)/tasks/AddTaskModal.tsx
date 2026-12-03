@@ -8,7 +8,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Button } from '../../../src/components/atoms';
 import { DatePicker } from '../../../src/components/DatePicker';
 import { spacing } from '../../../src/styles/tokens';
-import type { TasksStyles } from '../tasks.styles';
+import { createTasksStyles, type TasksStyles } from '../tasks.styles';
+import { useColors } from '../../../src/context/ThemeContext';
 
 export type TaskTypeValue = 'checkin' | 'prenatal' | 'daily';
 
@@ -20,7 +21,7 @@ export interface TaskTypeOption {
 
 interface AddTaskModalProps {
   visible: boolean;
-  styles: TasksStyles;
+  styles?: TasksStyles;
   typeOptions: readonly TaskTypeOption[];
   title: string;
   description: string;
@@ -59,22 +60,26 @@ export function AddTaskModal({
   onDateChange,
   onSave,
 }: AddTaskModalProps) {
+  const colors = useColors();
+  const fallbackStyles = createTasksStyles(colors);
+  const mergedStyles = { ...fallbackStyles, ...(styles ?? {}) };
+
   return (
     <Modal visible={visible} animationType="fade" transparent>
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalContent}>
+      <View style={mergedStyles.modalOverlay}>
+        <View style={mergedStyles.modalContent}>
           {/* 头部 */}
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>添加任务</Text>
-            <TouchableOpacity style={styles.modalCloseBtn} onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <View style={mergedStyles.modalHeader}>
+            <Text style={mergedStyles.modalTitle}>添加任务</Text>
+            <TouchableOpacity style={mergedStyles.modalCloseBtn} onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <Ionicons name="close" size={18} color={closeIconColor} />
             </TouchableOpacity>
           </View>
 
           {/* 任务标题 */}
-          <Text style={styles.modalLabel}>任务标题</Text>
+          <Text style={mergedStyles.modalLabel}>任务标题</Text>
           <TextInput
-            style={styles.modalInput}
+            style={mergedStyles.modalInput}
             placeholder="如：准备待产包"
             placeholderTextColor={placeholderColor}
             value={title}
@@ -83,24 +88,24 @@ export function AddTaskModal({
           />
 
           {/* 任务类型选择 */}
-          <Text style={[styles.modalLabel, { marginTop: spacing.md }]}>任务类型</Text>
-          <View style={styles.typeSelector}>
+          <Text style={[mergedStyles.modalLabel, { marginTop: spacing.md }]}>任务类型</Text>
+          <View style={mergedStyles.typeSelector}>
             {typeOptions
               .filter(opt => !(isPostpartum && opt.value === 'prenatal'))
               .map((option) => (
               <TouchableOpacity
                 key={option.value}
                 style={[
-                  styles.typeOption,
-                  taskType === option.value && styles.typeOptionActive,
+                  mergedStyles.typeOption,
+                  taskType === option.value && mergedStyles.typeOptionActive,
                 ]}
                 onPress={() => onTypeChange(option.value)}
                 activeOpacity={0.7}
               >
                 <Text
                   style={[
-                    styles.typeOptionText,
-                    taskType === option.value && styles.typeOptionTextActive,
+                    mergedStyles.typeOptionText,
+                    taskType === option.value && mergedStyles.typeOptionTextActive,
                   ]}
                 >
                   {option.label}
@@ -110,7 +115,7 @@ export function AddTaskModal({
           </View>
 
           {/* 预约日期 */}
-          <Text style={styles.modalLabel}>预约日期</Text>
+          <Text style={mergedStyles.modalLabel}>预约日期</Text>
           <DatePicker
             value={date}
             onChange={onDateChange}
@@ -121,9 +126,9 @@ export function AddTaskModal({
           {/* 温馨提示（仅产检任务） */}
           {taskType === 'prenatal' && (
             <>
-              <Text style={[styles.modalLabel, { marginTop: spacing.md }]}>温馨提示</Text>
+              <Text style={[mergedStyles.modalLabel, { marginTop: spacing.md }]}>温馨提示</Text>
               <TextInput
-                style={[styles.modalInput, { minHeight: 60, textAlignVertical: 'top' }]}
+                style={[mergedStyles.modalInput, { minHeight: 60, textAlignVertical: 'top' }]}
                 placeholder="填写注意事项，如：需空腹、携带身份证/医保卡……"
                 placeholderTextColor={placeholderColor}
                 value={description}
@@ -134,10 +139,10 @@ export function AddTaskModal({
           )}
 
           {/* 底部操作区 */}
-          <View style={styles.modalActions}>
-            <Button title="取消" variant="ghost" onPress={onClose} style={styles.modalActionBtn} />
+          <View style={mergedStyles.modalActions}>
+            <Button title="取消" variant="ghost" onPress={onClose} style={mergedStyles.modalActionBtn} />
             <View style={{ width: spacing.md }} />
-            <Button title="保存" variant="primary" onPress={onSave} loading={saving} style={styles.modalActionBtn} />
+            <Button title="保存" variant="primary" onPress={onSave} loading={saving} style={mergedStyles.modalActionBtn} />
           </View>
         </View>
       </View>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Tabs } from 'expo-router';
-import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthGuard } from '../../src/components/AuthGuard';
@@ -35,6 +35,7 @@ export default function TabLayout() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const tabItemWidth = width / 4;
   // 自定义高度会覆盖 React Navigation 自带的 insets.bottom 计算，
   // 必须手动把底部安全区加进来，否则 edge-to-edge / 手势条机型上图标被顶出屏幕。
   const bottomInset = insets.bottom > 0 ? insets.bottom : spacing.xs;
@@ -46,15 +47,27 @@ export default function TabLayout() {
     height: BAR_BASE_HEIGHT + bottomInset,
     paddingTop: spacing.sm,
     paddingBottom: bottomInset,
+    // React Navigation 会叠加横向 safe-area padding；Web 上显式归零，避免右侧留白。
+    width: '100%',
+    ...Platform.select({
+      web: { paddingHorizontal: 0 },
+      default: {},
+    }),
   },
   tabBarItem: {
+    flex: 1,
+    width: tabItemWidth,
+    maxWidth: tabItemWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingVertical: 0,
   },
   iconWrapper: {
+    width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
   },
-}), [colors, bottomInset]);
+}), [colors, bottomInset, tabItemWidth]);
 
   function TabIcon({ routeName, color, size, focused }: { routeName: string; color: string; size: number; focused: boolean }) {
     const scale = useRef(new Animated.Value(1)).current;
