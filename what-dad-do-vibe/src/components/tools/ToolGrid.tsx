@@ -157,8 +157,8 @@ export function ToolGrid({ tools, currentStage, onToolPress, onAddTool, onRemove
     outputRange: [0, 1],
   });
   const rippleOpacity = rippleAnim.interpolate({
-    inputRange: [0, 0.7, 1],
-    outputRange: [0.6, 0.6, 1],
+    inputRange: [0, 1],
+    outputRange: [0.6, 1],
   });
 
   const renderToolItem = (item: ToolGridItem) => {
