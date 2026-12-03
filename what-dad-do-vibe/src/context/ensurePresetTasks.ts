@@ -6,8 +6,9 @@
  * 新儿童不因哥哥姐姐已有同名任务而缺失孕期产检任务。
  *
  * 这是 P1 #5 修复：之前只在 loadUserData 里调用，切宝宝走 setActiveBaby 时不会注入预设。
+ * P0-7 修复：去掉「已有 1 条任务就跳过」的 early-return（全量种入几乎永远不触发），
+ * 每次都走 addPresetTasks 的差异比对，幂等地补齐缺失的预设任务。
  */
-import { getTasks } from '../lib/api';
 import { supabase } from '../lib/supabase';
 import { presetTasks, PresetTask } from '../lib/preset-tasks';
 
@@ -49,7 +50,6 @@ export async function addPresetTasks(userId: string, babyId: string, tasks: Pres
 }
 
 export async function ensurePresetTasksForBaby(userId: string, babyId: string): Promise<void> {
-  const tasksData = await getTasks(userId, babyId);
-  if (tasksData.length > 0) return;
+  // 不能直接复用新增的自定义/预设任务，幂等补齐由 addPresetTasks 内部按 title|stage 去重完成
   await addPresetTasks(userId, babyId, presetTasks);
 }
