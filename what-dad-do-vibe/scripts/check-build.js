@@ -1,6 +1,9 @@
 #!/usr/bin/env node
-process.env.EXPO_TOKEN = 'Bc4vUB0t706OIT9smJ9adHKEKQxNRqdu9eNVfUUN';
+const path = require('path');
+const { loadExpoToken } = require('./lib/load-expo-token');
 const { execSync } = require('child_process');
+
+loadExpoToken(path.resolve(__dirname, '..'));
 
 try {
   const result = execSync('npx eas build:view --build-id 3b983a4c-c695-459f-9116-4e9ebb28c36b', {

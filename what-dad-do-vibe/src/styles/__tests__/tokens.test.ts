@@ -33,7 +33,7 @@ describe('colors (light palette)', () => {
   });
 
   it('所有颜色值为非空字符串', () => {
-    for (const [key, value] of Object.entries(colors)) {
+    for (const [, value] of Object.entries(colors)) {
       expect(typeof value).toBe('string');
       expect(value.length).toBeGreaterThan(0);
     }
@@ -239,7 +239,7 @@ describe('fonts', () => {
 // ============================================================
 describe('cross-token constraints', () => {
   it('lineHeight 始终大于 fontSize', () => {
-    for (const [name, style] of Object.entries(typography)) {
+    for (const [, style] of Object.entries(typography)) {
       expect(style.lineHeight).toBeGreaterThan(style.fontSize);
     }
   });

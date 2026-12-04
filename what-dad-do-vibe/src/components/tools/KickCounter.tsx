@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Alert, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../../context/ThemeContext';
+import { useApp } from '../../context/AppContext';
 import { radius, spacing, typography, shadows } from '../../styles/tokens';
 import { loadKickRecords, saveKickRecords, KickRecordData } from '../../lib/storage';
 import { LoadingDot } from './ToolBase';
@@ -10,23 +11,24 @@ const SESSION_MINUTES = 60; // 每次计数时段时长（分钟）
 
 export function KickCounter({ userId }: { userId: string; babyGender?: string }) {
   const colors = useColors();
+  const { state } = useApp();
+  const babyId = state.currentBabyId;
   const [records, setRecords] = useState<KickRecordData[]>([]);
   const [allRecords, setAllRecords] = useState<KickRecordData[]>([]);
   const [loading, setLoading] = useState(true);
   const [sessionActive, setSessionActive] = useState(false);
   const [sessionCount, setSessionCount] = useState(0);
   const [sessionStart, setSessionStart] = useState<string | null>(null);
-  const [remainingMin, setRemainingMin] = useState(SESSION_MINUTES);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const todayStr = new Date().toISOString().split('T')[0];
 
   // Load all records
   useEffect(() => {
-    if (!userId) { setLoading(false); return; }
+    if (!userId || !babyId) { setLoading(false); return; }
     setLoading(true);
     (async () => {
       try {
-        const all = await loadKickRecords(userId);
+        const all = await loadKickRecords(userId, babyId);
         setAllRecords(all);
         const today = all.find(r => r.date === todayStr);
         if (today) {
@@ -44,7 +46,7 @@ export function KickCounter({ userId }: { userId: string; babyGender?: string })
         setLoading(false);
       }
     })();
-  }, [userId]);
+  }, [userId, babyId, todayStr]);
 
   const isSessionActive = (startTime: string) => {
     const elapsed = (Date.now() - new Date(startTime).getTime()) / 60000;
@@ -57,7 +59,6 @@ export function KickCounter({ userId }: { userId: string; babyGender?: string })
     const update = () => {
       const elapsed = (Date.now() - new Date(sessionStart).getTime()) / 60000;
       const remaining = Math.max(0, SESSION_MINUTES - elapsed);
-      setRemainingMin(Math.ceil(remaining));
       if (remaining <= 0) {
         setSessionActive(false);
         if (timerRef.current) clearInterval(timerRef.current);
@@ -69,14 +70,14 @@ export function KickCounter({ userId }: { userId: string; babyGender?: string })
   }, [sessionActive, sessionStart]);
 
   const persistTodayRecord = useCallback((todayData: KickRecordData) => {
-    if (!userId) return;
-    loadKickRecords(userId).then(prev => {
+    if (!userId || !babyId) return;
+    loadKickRecords(userId, babyId).then(prev => {
       const otherDays = prev.filter(r => r.date !== todayStr);
       const merged = [...otherDays, todayData];
       setAllRecords(merged);
-      saveKickRecords(userId, merged);
+      saveKickRecords(userId, babyId, merged);
     });
-  }, [userId]);
+  }, [userId, babyId, todayStr]);
 
   const handleKick = () => {
     const now = new Date().toISOString();
@@ -86,7 +87,6 @@ export function KickCounter({ userId }: { userId: string; babyGender?: string })
       setSessionActive(true);
       setSessionCount(1);
       setSessionStart(now);
-      setRemainingMin(SESSION_MINUTES);
 
       // 合并到现有记录，而不是替换
       const existing = records.find(r => r.date === todayStr);
@@ -142,6 +142,7 @@ export function KickCounter({ userId }: { userId: string; babyGender?: string })
   };
 
   const handleClearAll = () => {
+    if (!userId || !babyId) return;
     if (!todayData || todayData.sessions.length === 0) return;
     const msg = `确定清除今日 ${todayData.sessions.length} 条计数时段吗？此操作不可撤销。`;
     const doClear = () => {
@@ -151,7 +152,7 @@ export function KickCounter({ userId }: { userId: string; babyGender?: string })
       setRecords([]);
       setSessionActive(false);
       if (timerRef.current) clearInterval(timerRef.current);
-      saveKickRecords(userId, otherDays);
+      saveKickRecords(userId, babyId, otherDays);
     };
     if (Platform.OS === 'web') {
       if (window.confirm(msg)) doClear();
@@ -165,7 +166,6 @@ export function KickCounter({ userId }: { userId: string; babyGender?: string })
 
   const todayData = records.find(r => r.date === todayStr);
   const totalToday = todayData?.count || 0;
-  const latestSession = todayData?.sessions[todayData.sessions.length - 1];
 
   const styles = useMemo(() => StyleSheet.create({
     container: { gap: spacing.lg },

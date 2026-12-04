@@ -4,17 +4,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 import { useColors } from '../context/ThemeContext';
 import { radius, spacing, typography, shadows, MAX_FONT_SCALE } from '../styles/tokens';
-import { calculateStageFromDueDate, calculateBirthAge } from '../lib/stages';
+import { calculateBabyStatus } from '../lib/stages';
 
 function getBabyWeekLabel(baby: { dueDate?: string | null; birthDate?: string | null }): { text: string; type: 'postpartum' | 'pregnant' | 'preconception' } | null {
   if (!baby.dueDate) return null;
-  const { stage, weeksPregnant } = calculateStageFromDueDate(baby.dueDate);
-  if (stage === 'postpartum') {
-    const age = calculateBirthAge(baby.dueDate, baby.birthDate);
-    return age ? { text: age, type: 'postpartum' } : null;
+  const status = calculateBabyStatus(baby.dueDate, baby.birthDate);
+  // birthDate 未持久化前不展示年龄，避免出现错误周龄
+  if (status.stage === 'postpartum') {
+    return status.birthAgeLabel ? { text: status.birthAgeLabel, type: 'postpartum' } : null;
   }
-  if (stage === 'preconception') return { text: '备孕中', type: 'preconception' };
-  return { text: `第${weeksPregnant}周`, type: 'pregnant' };
+  if (status.stage === 'preconception') return { text: '备孕中', type: 'preconception' };
+  return { text: `第${status.weeksPregnant}周`, type: 'pregnant' };
 }
 
 export function BabySwitcher() {
@@ -41,7 +41,7 @@ export function BabySwitcher() {
     try {
       await updateBabyGender(editingBaby.id, '', undefined, undefined, trimmed);
       setEditingBaby(null);
-    } catch (e) {
+    } catch (_e) {
       // 统一使用 Alert 处理
       if (Platform.OS === 'web') {
         window.alert('保存失败，请重试');

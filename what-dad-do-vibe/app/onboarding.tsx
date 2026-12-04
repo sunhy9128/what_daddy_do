@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo, useCallback } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -18,12 +18,10 @@ import { useAuth } from '../src/context/AuthContext';
 import { useApp } from '../src/context/AppContext';
 import { useColors } from '../src/context/ThemeContext';
 import { spacing, typography, radius, MAX_FONT_SCALE } from '../src/styles/tokens';
-import { AVAILABLE_TOOLS } from '../src/components/tools/Toolbar';
+import { AVAILABLE_TOOLS } from '../src/components/tools/registry';
 import { ToolDefinition } from '../src/components/tools/ToolBase';
-import { saveActiveTools, saveOnboardingCompleted, StoredToolInstance } from '../src/lib/storage';
-
-// 默认勾选的 3 个工具 id（按阶段过滤）
-const DEFAULT_PICKED_IDS = ['prenatal-timeline', 'food-safety', 'hospital-bag'];
+import { initializeActiveTools, saveOnboardingCompleted, StoredToolInstance } from '../src/lib/storage';
+import { getDefaultToolIds } from '../src/lib/onboardingTools';
 
 interface FeatureCard {
   icon: keyof typeof Ionicons.glyphMap;
@@ -33,7 +31,7 @@ interface FeatureCard {
 
 const FEATURES: FeatureCard[] = [
   { icon: 'calendar-outline', title: '智能任务', desc: '基于孕周智能生成每周任务，产检营养不再遗漏' },
-  { icon: 'grid-outline', title: '实用工具', desc: '21 个工具随用随选，宫缩胎动食物禁忌一站搞定' },
+  { icon: 'grid-outline', title: '实用工具', desc: `${AVAILABLE_TOOLS.length} 个工具随用随选，宫缩胎动食物禁忌一站搞定` },
   { icon: 'heart-outline', title: '情感陪伴', desc: '不只是工具，更是陪你和妈妈一起迎接新生命' },
 ];
 
@@ -46,9 +44,17 @@ export default function OnboardingScreen() {
   const { width } = useWindowDimensions();
 
   const [step, setStep] = useState(0); // 0 或 1
-  const [pickedIds, setPickedIds] = useState<Set<string>>(new Set(DEFAULT_PICKED_IDS));
+  const [pickedIds, setPickedIds] = useState<Set<string>>(() => new Set());
   const listRef = useRef<FlatList>(null);
   const finishingRef = useRef(false);
+
+  // AppContext 完成加载后 stage 才可信；此时覆盖默认选择，且只做一次。
+  const defaultsAppliedRef = useRef(false);
+  useEffect(() => {
+    if (state.loading || defaultsAppliedRef.current) return;
+    defaultsAppliedRef.current = true;
+    setPickedIds(new Set(getDefaultToolIds(state.stage, AVAILABLE_TOOLS)));
+  }, [state.loading, state.stage]);
 
   // 当前阶段可见的工具（用于第 2 步推荐）
   const visibleTools: ToolDefinition[] = useMemo(() => {
@@ -116,6 +122,8 @@ export default function OnboardingScreen() {
       fontWeight: '700',
       color: colors.fg,
       textAlign: 'center',
+      // alignItems:'center' 的父级会让文本按最大内容宽度测量，窄屏+大字号时撑出屏幕
+      alignSelf: 'stretch',
       marginBottom: spacing.sm,
     },
     welcomeSubtitle: {
@@ -124,6 +132,7 @@ export default function OnboardingScreen() {
       textAlign: 'center',
       lineHeight: 22,
       paddingHorizontal: spacing.md,
+      alignSelf: 'stretch',
       marginBottom: spacing.xl,
     },
     featuresCol: {
@@ -291,14 +300,16 @@ export default function OnboardingScreen() {
     if (finishingRef.current || !user) return;
     finishingRef.current = true;
     try {
-      await saveOnboardingCompleted(user.id, true);
       if (withPicks) {
         const tools: StoredToolInstance[] = Array.from(pickedIds).map((toolId, idx) => ({
           instanceId: `tool-onboard-${idx}-${Date.now()}`,
           toolId,
         }));
-        await saveActiveTools(user.id, tools);
+        // 先写工具，再写完成标志：中途失败时下次启动会重进引导，不会出现
+        // "标记完成但工具没保存"的中间态。
+        await initializeActiveTools(user.id, tools);
       }
+      await saveOnboardingCompleted(user.id, true);
       router.replace('/(tabs)');
     } catch (e) {
       console.error('Onboarding finish failed', e);

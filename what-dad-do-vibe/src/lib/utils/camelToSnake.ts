@@ -28,10 +28,12 @@ export function camelToSnake(input: string): string {
  * toSnakeCaseKeys({ isCompleted: true, dueDate: '2026-01-01' })
  * // { is_completed: true, due_date: '2026-01-01' }
  */
-export function toSnakeCaseKeys<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
-  const result: Record<string, unknown> = {};
+export function toSnakeCaseKeys<T extends Record<string, unknown>>(
+  obj: T,
+): Record<string, unknown> & Partial<T> {
+  const result: Record<string, unknown> & Partial<T> = {};
   for (const [key, value] of Object.entries(obj)) {
-    result[camelToSnake(key)] = value;
+    (result as Record<string, unknown>)[camelToSnake(key)] = value;
   }
   return result;
 }

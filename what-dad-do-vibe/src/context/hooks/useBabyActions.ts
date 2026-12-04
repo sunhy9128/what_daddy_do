@@ -15,9 +15,8 @@ import {
   archiveBaby as archiveBabyInDb,
   reorderBabies as reorderBabiesInDb,
   getTasks,
-  getRecords,
 } from '../../lib/api';
-import { PregnancyStage, calculateStageFromDueDate, calculateBirthAge } from '../../lib/stages';
+import { PregnancyStage, calculateBabyStatus } from '../../lib/stages';
 import { saveCurrentBabyId } from '../../lib/storage';
 import { notifyError } from '../notifyError';
 import { ensurePresetTasksForBaby } from '../ensurePresetTasks';
@@ -60,8 +59,8 @@ export function useBabyActions(
         is_active: true,
         is_archived: false,
       });
-      const calc = calculateStageFromDueDate(dueDate);
-      const birthAgeLabel = calc.stage === 'postpartum' ? calculateBirthAge(dueDate, birthDate) : '';
+      // 口径统一：阶段/孕周/年龄均由 stages.ts 计算；birthDate 未落库时年龄为空
+      const status = calculateBabyStatus(baby.due_date, baby.birth_date);
       dispatch({
         type: 'ADD_BABY',
         payload: {
@@ -77,12 +76,11 @@ export function useBabyActions(
             hospitalName: baby.hospital_name,
             hospitalLocation: baby.hospital_location,
           },
-          stage: calc.stage,
-          weeksPregnant: calc.weeksPregnant,
-          birthAgeLabel,
+          stage: status.stage,
+          weeksPregnant: status.weeksPregnant,
+          birthAgeLabel: status.birthAgeLabel,
         },
       });
-      dispatch({ type: 'SET_STAGE', payload: calc.stage });
       // 新宝宝自动设为当前
       await saveCurrentBabyId(user.id, baby.id);
       dispatch({ type: 'SET_CURRENT_BABY', payload: baby.id });
@@ -131,23 +129,33 @@ export function useBabyActions(
     if (hospitalLocation !== undefined) updates.hospital_location = hospitalLocation || null;
     try {
       await updateBabyInDb(babyId, updates);
-      const today = dueDate || new Date().toISOString().split('T')[0];
-      const calc = calculateStageFromDueDate(today);
-      const birthAgeLabel = calc.stage === 'postpartum' ? calculateBirthAge(today, birthDate) : '';
+      // 用更新后的真实数据派生状态：dueDate 只能作为预产期传入，不能冒充“今天”
+      const nextBabies = state.babies.map(b => b.id === babyId
+        ? {
+            ...b,
+            ...(gender ? { gender } : {}),
+            ...(name ? { name } : {}),
+            dueDate: dueDate || b.dueDate,
+            birthDate: birthDate || b.birthDate,
+            hospitalName: hospitalName !== undefined ? (hospitalName || null) : b.hospitalName,
+            hospitalLocation: hospitalLocation !== undefined ? (hospitalLocation || null) : b.hospitalLocation,
+          }
+        : b);
+      const updatedBaby = nextBabies.find(b => b.id === babyId);
+      const status = calculateBabyStatus(updatedBaby?.dueDate, updatedBaby?.birthDate);
       dispatch({
         type: 'SET_BABIES',
         payload: {
-          babies: state.babies.map(b => b.id === babyId ? { ...b, ...(gender ? { gender } : {}), ...(name ? { name: name } : {}), dueDate: today, birthDate: birthDate || b.birthDate, hospitalName: hospitalName !== undefined ? (hospitalName || null) : b.hospitalName, hospitalLocation: hospitalLocation !== undefined ? (hospitalLocation || null) : b.hospitalLocation } : b),
-          stage: calc.stage,
-          weeksPregnant: calc.weeksPregnant,
-          birthAgeLabel,
+          babies: nextBabies,
+          stage: status.stage,
+          weeksPregnant: status.weeksPregnant,
+          birthAgeLabel: status.birthAgeLabel,
         },
       });
-      dispatch({ type: 'SET_STAGE', payload: calc.stage });
     } catch (error) {
       notifyError('更新宝宝信息', error);
     }
-  }, [state.babies, state.stage, state.weeksPregnant, state.currentBabyId, dispatch]);
+  }, [state.babies, dispatch]);
 
   const setActiveBaby = useCallback(async (id: string) => {
     if (!user || switchingRef.current) return;
@@ -157,24 +165,11 @@ export function useBabyActions(
       await saveCurrentBabyId(user.id, id);
       dispatch({ type: 'SET_CURRENT_BABY', payload: id });
 
-      // 用 ref 取最新 babies 列表，避免闭包过时
+      // 用 ref 取最新 babies 列表，避免闭包过时；阶段/年龄统一由 stages.ts 派生
       const currentBaby = babiesRef.current.find(b => b.id === id);
-      let autoStage: PregnancyStage = 'preconception';
-      let weeksPregnant = 0;
-      let birthAgeLabel = '';
-      if (currentBaby?.dueDate) {
-        const calc = calculateStageFromDueDate(currentBaby.dueDate);
-        autoStage = calc.stage;
-        weeksPregnant = calc.weeksPregnant;
-        if (calc.stage === 'postpartum') {
-          birthAgeLabel = calculateBirthAge(currentBaby.dueDate, currentBaby.birthDate);
-        }
-      }
+      const status = calculateBabyStatus(currentBaby?.dueDate, currentBaby?.birthDate);
 
-      const [tasksData, recordsData] = await Promise.all([
-        getTasks(user.id, id),
-        getRecords(user.id, id),
-      ]);
+      const tasksData = await getTasks(user.id, id);
 
       const todayStr = new Date().toISOString().split('T')[0];
 
@@ -198,24 +193,12 @@ export function useBabyActions(
       });
 
       dispatch({
-        type: 'SET_RECORDS',
-        payload: recordsData.map(r => ({
-          id: r.id,
-          title: r.title,
-          content: r.content,
-          isPrivate: r.is_private,
-          createdAt: new Date(r.created_at).toLocaleDateString('zh-CN'),
-        })),
-      });
-
-      dispatch({ type: 'SET_STAGE', payload: autoStage });
-      dispatch({
         type: 'SET_BABIES',
         payload: {
           babies: babiesRef.current.map(b => ({ ...b })),
-          stage: autoStage,
-          weeksPregnant,
-          birthAgeLabel,
+          stage: status.stage,
+          weeksPregnant: status.weeksPregnant,
+          birthAgeLabel: status.birthAgeLabel,
         },
       });
 
@@ -244,10 +227,7 @@ export function useBabyActions(
         if (next) {
           await saveCurrentBabyId(user.id, next);
           dispatch({ type: 'SET_CURRENT_BABY', payload: next });
-          const [tasksData, recordsData] = await Promise.all([
-            getTasks(user.id, next),
-            getRecords(user.id, next),
-          ]);
+          const tasksData = await getTasks(user.id, next);
           const todayStr = new Date().toISOString().split('T')[0];
           dispatch({
             type: 'SET_TASKS',
@@ -260,13 +240,6 @@ export function useBabyActions(
               dailyDate: t.daily_date === todayStr ? t.daily_date : undefined,
               isCompleted: t.type === 'checkin' ? t.last_checkin_date === todayStr : t.is_completed,
               streakCount: t.streak_count || 0, lastCheckinDate: t.last_checkin_date || undefined,
-            })),
-          });
-          dispatch({
-            type: 'SET_RECORDS',
-            payload: recordsData.map(r => ({
-              id: r.id, title: r.title, content: r.content,
-              isPrivate: r.is_private, createdAt: new Date(r.created_at).toLocaleDateString('zh-CN'),
             })),
           });
         }

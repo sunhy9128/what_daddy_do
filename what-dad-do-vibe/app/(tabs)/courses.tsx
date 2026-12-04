@@ -1,16 +1,14 @@
 import { useState, useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Card } from '../../src/components/atoms';
 import { StageTabs, MarkdownText } from '../../src/components/molecules';
 import { useColors } from '../../src/context/ThemeContext';
 import { radius, spacing, typography, MAX_FONT_SCALE } from '../../src/styles/tokens';
 import { STAGE_LABELS, PregnancyStage } from '../../src/lib/stages';
+import { COURSE_CATEGORIES, SAMPLE_COURSES, Course, CourseCategory } from '../../src/lib/courses-data';
 
 const STAGE_LABEL_LIST = Object.values(STAGE_LABELS);
-
-import { COURSE_CATEGORIES, SAMPLE_COURSES, Course, CourseCategory } from '../../src/lib/courses-data';
 
 
 export default function CoursesScreen() {

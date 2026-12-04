@@ -1,39 +1,35 @@
 /**
  * AppContext — 全局状态管理
  *
- * P1 #8 拆分后的构架：
+ * 拆分后的构架：
  * - AppContext.tsx     → Provider 外壳 + loadUserData + 类型重导出
  * - types.ts          → AppState / Action / reducer / initialState
  * - notifyError.ts    → 跨平台错误反馈工具
  * - ensurePresetTasks.ts → 预设任务注入工具
  * - hooks/useTaskActions.ts     → toggleTask / addTask / removeTask / updateTask
- * - hooks/useRecordActions.ts   → addRecord / removeRecord
  * - hooks/useUrgentNoteActions.ts → addUrgentNote / dismissUrgentNote
  * - hooks/useBabyActions.ts     → addBaby / updateBabyGender / setActiveBaby / archiveBaby / reorderBabies
  *
- * 对外接口（不变）：
- * ```
- * import { useApp, Task, Record, Baby } from '../context/AppContext';
- * const { state, dispatch, toggleTask, addTask, ... } = useApp();
- * ```
+ * 阶段/年龄口径统一由 lib/stages.ts 计算，本文件只负责把派生结果 dispatch 进 state。
  */
-import { createContext, useContext, useEffect, useReducer, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useReducer, useCallback, useRef, ReactNode } from 'react';
+import { AppState as RNAppState } from 'react-native';
 import { useAuth } from './AuthContext';
 import {
-  getBabies, getTasks, getRecords, getUrgentNotes,
+  getBabies, getTasks, getUrgentNotes,
 } from '../lib/api';
-import { calculateStageFromDueDate, calculateBirthAge } from '../lib/stages';
+import { calculateBabyStatus } from '../lib/stages';
 import { loadCurrentBabyId, saveCurrentBabyId } from '../lib/storage';
 import { useTaskActions } from './hooks/useTaskActions';
-import { useRecordActions } from './hooks/useRecordActions';
 import { useUrgentNoteActions } from './hooks/useUrgentNoteActions';
 import { useBabyActions } from './hooks/useBabyActions';
 import { ensurePresetTasksForBaby } from './ensurePresetTasks';
+import { initialState, reducer } from './types';
+import type { AppState, AppAction, Baby } from './types';
 
 // ─── 类型重导出（保持所有 useApp 调用者兼容） ───
 export type {
   Task,
-  UserRecord as Record,
   UrgentNote,
   Baby,
   AppState,
@@ -42,8 +38,6 @@ export type {
 
 // 额外导出 initialState / reducer 供测试和内部使用
 export { initialState, reducer } from './types';
-import { initialState, reducer } from './types';
-import type { AppState, AppAction } from './types';
 
 // ─── Context shape ───
 interface AppContextType {
@@ -53,8 +47,6 @@ interface AppContextType {
   addTask: (task: Partial<import('./types').Task>) => Promise<void>;
   updateTask: (id: string, updates: Partial<import('./types').Task>) => Promise<void>;
   removeTask: (id: string) => Promise<void>;
-  addRecord: (record: Partial<import('./types').UserRecord>) => Promise<void>;
-  removeRecord: (id: string) => Promise<void>;
   addUrgentNote: (content: string) => Promise<void>;
   dismissUrgentNote: (id: string) => Promise<void>;
   addBaby: (dueDate: string, name?: string, birthDate?: string, hospitalName?: string, hospitalLocation?: import('../lib/supabase').HospitalLocation | null) => Promise<void>;
@@ -66,20 +58,38 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | null>(null);
 
+/** 只从 babies 列表派生阶段/孕周/年龄，避免各调用点自行计算导致口径漂移 */
+function deriveBabyStatus(babies: Baby[], currentBabyId: string | null) {
+  const active = currentBabyId
+    ? babies.find(b => b.id === currentBabyId && !b.is_archived)
+    : undefined;
+  const fallback = babies.find(b => !b.is_archived);
+  const baby = active ?? fallback;
+  const status = calculateBabyStatus(baby?.dueDate, baby?.birthDate);
+  return {
+    stage: status.stage,
+    weeksPregnant: status.weeksPregnant,
+    birthAgeLabel: status.birthAgeLabel,
+  };
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const { user } = useAuth();
 
   // ─── 子 hook 组合 ───
   const taskActions = useTaskActions(user, state, dispatch);
-  const recordActions = useRecordActions(user, state, dispatch);
   const urgentNoteActions = useUrgentNoteActions(user, state, dispatch);
   const babyActions = useBabyActions(user, state, dispatch);
 
+  // ref 持有最新 babies/currentBabyId，供 AppState 跨天重算使用（避免闭包过时）
+  const stateRef = useRef({ babies: state.babies, currentBabyId: state.currentBabyId });
+  useEffect(() => {
+    stateRef.current = { babies: state.babies, currentBabyId: state.currentBabyId };
+  }, [state.babies, state.currentBabyId]);
+
   // ─── 数据加载 / 登出清理 ───
-  // P0 #2 修复：用 useCallback 缓存 loadUserData，避免每次渲染重建函数引用
   const loadUserData = useCallback(async () => {
-    // 函数依赖 user；useEffect 已经判断过 user 非空才调用，这里再做一次安全检查
     if (!user) return;
     const userId = user.id;
     try {
@@ -95,27 +105,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const currentBabyId = currentBaby?.id ?? null;
       await saveCurrentBabyId(userId, currentBabyId);
 
-      // 根据当前宝宝的预产期计算孕期
-      let autoStage: import('./types').AppState['stage'] = 'preconception';
-      let weeksPregnant = 0;
-      let birthAgeLabel = '';
-      if (currentBaby?.due_date) {
-        const calc = calculateStageFromDueDate(currentBaby.due_date);
-        autoStage = calc.stage;
-        weeksPregnant = calc.weeksPregnant;
-        if (calc.stage === 'postpartum') {
-          birthAgeLabel = calculateBirthAge(currentBaby.due_date, currentBaby.birth_date);
-        }
-      }
+      // 阶段/孕周/年龄统一由 stages.ts 计算（同一 now 口径）
+      const status = calculateBabyStatus(currentBaby?.due_date, currentBaby?.birth_date);
 
       // 并行拉取按当前宝宝维度的数据
-      const [tasksData, recordsData, urgentNotesData] = await Promise.all([
+      const [tasksData, urgentNotesData] = await Promise.all([
         currentBabyId ? getTasks(userId, currentBabyId) : Promise.resolve([]),
-        currentBabyId ? getRecords(userId, currentBabyId) : Promise.resolve([]),
         getUrgentNotes(userId),
       ]);
 
-      const todayStr = new Date().toISOString().split('T')[0];
+      const today = new Date();
+      const todayStr = today.toISOString().split('T')[0];
 
       dispatch({
         type: 'SET_TASKS',
@@ -137,17 +137,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       });
 
       dispatch({
-        type: 'SET_RECORDS',
-        payload: recordsData.map(r => ({
-          id: r.id,
-          title: r.title,
-          content: r.content,
-          isPrivate: r.is_private,
-          createdAt: new Date(r.created_at).toLocaleDateString('zh-CN'),
-        })),
-      });
-
-      dispatch({
         type: 'SET_URGENT_NOTES',
         payload: urgentNotesData.map(n => ({
           id: n.id,
@@ -156,8 +145,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
           createdAt: n.created_at,
         })),
       });
-
-      dispatch({ type: 'SET_STAGE', payload: autoStage });
 
       dispatch({
         type: 'SET_BABIES',
@@ -174,9 +161,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
             hospitalName: b.hospital_name,
             hospitalLocation: b.hospital_location,
           })),
-          stage: autoStage,
-          weeksPregnant,
-          birthAgeLabel,
+          stage: status.stage,
+          weeksPregnant: status.weeksPregnant,
+          birthAgeLabel: status.birthAgeLabel,
         },
       });
 
@@ -191,22 +178,42 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } finally {
       dispatch({ type: 'SET_LOADING', payload: false });
     }
-  }, [user]); // P0 #2: 依赖 user，确保每次 user 变化时 loadUserData 引用更新
+  }, [user]);
 
-  // ─── 数据加载 / 登出清理 ───
   useEffect(() => {
     if (user) {
       loadUserData();
     } else {
-      // P1 #6 修复：登出后清理 state，避免下一个登录账号短暂看到旧数据
+      // 登出后清理 state，避免下一个登录账号短暂看到旧数据
       dispatch({ type: 'RESET' });
     }
   }, [user, loadUserData]);
+
+  // ─── 跨天重算：App 从后台回到前台时重新派生阶段/孕周/年龄 ───
+  // stages.ts 以 new Date() 为基准；跨天后 state 中的旧值会过期。
+  // 监听 AppState.active 即可覆盖“后台跨天再打开”的主要场景，并与 loadUserData 口径一致。
+  useEffect(() => {
+    let lastRecalcDay = new Date().toDateString();
+    const subscription = RNAppState.addEventListener('change', nextState => {
+      if (nextState !== 'active') return;
+      const today = new Date().toDateString();
+      if (today === lastRecalcDay) return;
+      lastRecalcDay = today;
+      const { babies, currentBabyId } = stateRef.current;
+      if (babies.length === 0) return;
+      const derived = deriveBabyStatus(babies, currentBabyId);
+      dispatch({
+        type: 'SET_BABIES',
+        payload: { babies, ...derived },
+      });
+    });
+    return () => subscription.remove();
+  }, []);
+
   const value: AppContextType = {
     state,
     dispatch,
     ...taskActions,
-    ...recordActions,
     ...urgentNoteActions,
     ...babyActions,
   };

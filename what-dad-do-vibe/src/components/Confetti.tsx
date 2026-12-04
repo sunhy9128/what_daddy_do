@@ -30,18 +30,20 @@ export function Confetti() {
     }));
   }
   const particles = pRef.current;
+  // 动画只播放一次：用 ref 固定挂载时的高度，避免屏幕旋转重放动画。
+  const heightRef = useRef(H);
 
   useEffect(() => {
     const anims = particles.map(p =>
       Animated.parallel([
-        Animated.timing(p.translateY, { toValue: H, duration: p.duration, delay: p.delay, useNativeDriver: true }),
+        Animated.timing(p.translateY, { toValue: heightRef.current, duration: p.duration, delay: p.delay, useNativeDriver: true }),
         Animated.timing(p.rotate, { toValue: 1, duration: p.duration, delay: p.delay, useNativeDriver: true }),
       ])
     );
     const composite = Animated.stagger(80, anims);
     composite.start();
     return () => composite.stop();
-  }, []);
+  }, [particles]);
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">

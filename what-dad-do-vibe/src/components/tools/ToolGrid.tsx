@@ -1,9 +1,9 @@
 import React, { useMemo, useState, useRef, useCallback } from 'react';
-import { View, Text, TouchableOpacity, Modal, Pressable, StyleSheet, Animated, LayoutAnimation, Platform, ScrollView, Easing } from 'react-native';
+import { View, Text, TouchableOpacity, Modal, Pressable, StyleSheet, Animated, LayoutAnimation, Platform, ScrollView, Easing, LayoutChangeEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../../context/ThemeContext';
 import { spacing, typography, radius, MAX_FONT_SCALE } from '../../styles/tokens';
-import { AVAILABLE_TOOLS } from './Toolbar';
+import { AVAILABLE_TOOLS } from './registry';
 
 const RIPPLE_DURATION = 350;
 const RIPPLE_SIZE = 180;
@@ -38,7 +38,7 @@ export function ToolGrid({ tools, currentStage, onToolPress, onAddTool, onRemove
   const slideAnim = useRef(new Animated.Value(0)).current;
   const gridWidthRef = useRef(300);
 
-  const handleGridLayout = useCallback((e: any) => {
+  const handleGridLayout = useCallback((e: LayoutChangeEvent) => {
     gridWidthRef.current = e.nativeEvent.layout.width;
   }, []);
 
@@ -157,8 +157,8 @@ export function ToolGrid({ tools, currentStage, onToolPress, onAddTool, onRemove
     outputRange: [0, 1],
   });
   const rippleOpacity = rippleAnim.interpolate({
-    inputRange: [0, 0.7, 1],
-    outputRange: [0.6, 0.6, 1],
+    inputRange: [0, 1],
+    outputRange: [0.6, 1],
   });
 
   const renderToolItem = (item: ToolGridItem) => {
@@ -223,6 +223,8 @@ export function ToolGrid({ tools, currentStage, onToolPress, onAddTool, onRemove
       flexDirection: 'row',
       flexWrap: 'wrap',
       marginHorizontal: -spacing.xs,
+      // Web 上 zIndex 需要配合 position 才生效，否则 dismissOverlay 会盖住删除按钮
+      position: 'relative',
       zIndex: 2,
     },
     gridItem: {
@@ -300,7 +302,7 @@ export function ToolGrid({ tools, currentStage, onToolPress, onAddTool, onRemove
       left: -200,
       right: -200,
       bottom: -200,
-      zIndex: 1,
+      zIndex: 0,
     },
     // ─── 分页指示器 ───
     pagination: {
@@ -351,6 +353,7 @@ export function ToolGrid({ tools, currentStage, onToolPress, onAddTool, onRemove
     },
     pickerTitle: {
       ...typography.title3,
+      color: colors.fg,
       fontWeight: '700',
       marginBottom: spacing.lg,
     },
@@ -365,11 +368,9 @@ export function ToolGrid({ tools, currentStage, onToolPress, onAddTool, onRemove
       alignItems: 'center',
       gap: spacing.md,
       paddingVertical: spacing.md,
-      borderBottomWidth: 0.5,
-      borderBottomColor: colors.border,
     },
     pickerItemInfo: { flex: 1 },
-    pickerItemName: { ...typography.callout, fontWeight: '600' },
+    pickerItemName: { ...typography.callout, color: colors.fg, fontWeight: '600' },
     pickerItemDesc: { ...typography.footnote, color: colors.muted, marginTop: 2 },
     pickerPagination: {
       flexDirection: 'row',

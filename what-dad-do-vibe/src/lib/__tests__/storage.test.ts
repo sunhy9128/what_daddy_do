@@ -38,7 +38,6 @@ import {
   KickRecordData,
   PrenatalCheckupRecord,
   ChildCheckupRecord,
-  DadPrepItem,
   DadPrepProgress,
   StoredToolInstance,
 } from '../storage';
@@ -147,11 +146,11 @@ describe('loadFeedingRecords / saveFeedingRecords', () => {
 });
 
 // ============================================================
-// User-scoped: Contraction
+// Baby-scoped: Contraction
 // ============================================================
 describe('loadContractionRecords / saveContractionRecords', () => {
   it('首次读取返回空数组', async () => {
-    expect(await loadContractionRecords(USER_A)).toEqual([]);
+    expect(await loadContractionRecords(USER_A, BABY_1)).toEqual([]);
   });
 
   it('保存后能取回', async () => {
@@ -165,17 +164,26 @@ describe('loadContractionRecords / saveContractionRecords', () => {
         date: '2026-06-10',
       },
     ];
-    await saveContractionRecords(USER_A, records);
-    expect(await loadContractionRecords(USER_A)).toEqual(records);
+    await saveContractionRecords(USER_A, BABY_1, records);
+    expect(await loadContractionRecords(USER_A, BABY_1)).toEqual(records);
+  });
+
+  it('不同宝宝的数据独立', async () => {
+    const r1: ContractionRecord[] = [{ id: 1, startTime: '2026-06-10T08:00:00Z', endTime: '2026-06-10T08:01:30Z', duration: 90, interval: 0, date: '2026-06-10' }];
+    const r2: ContractionRecord[] = [{ id: 2, startTime: '2026-06-11T08:00:00Z', endTime: '2026-06-11T08:02:00Z', duration: 120, interval: 0, date: '2026-06-11' }];
+    await saveContractionRecords(USER_A, BABY_1, r1);
+    await saveContractionRecords(USER_A, BABY_2, r2);
+    expect(await loadContractionRecords(USER_A, BABY_1)).toEqual(r1);
+    expect(await loadContractionRecords(USER_A, BABY_2)).toEqual(r2);
   });
 });
 
 // ============================================================
-// User-scoped: Kick
+// Baby-scoped: Kick
 // ============================================================
 describe('loadKickRecords / saveKickRecords', () => {
   it('首次读取返回空数组', async () => {
-    expect(await loadKickRecords(USER_A)).toEqual([]);
+    expect(await loadKickRecords(USER_A, BABY_1)).toEqual([]);
   });
 
   it('保存后能取回', async () => {
@@ -186,8 +194,17 @@ describe('loadKickRecords / saveKickRecords', () => {
         sessions: [{ startTime: '2026-06-10T09:00:00Z', endTime: '2026-06-10T09:30:00Z', count: 12 }],
       },
     ];
-    await saveKickRecords(USER_A, records);
-    expect(await loadKickRecords(USER_A)).toEqual(records);
+    await saveKickRecords(USER_A, BABY_1, records);
+    expect(await loadKickRecords(USER_A, BABY_1)).toEqual(records);
+  });
+
+  it('不同宝宝的数据独立', async () => {
+    const r1: KickRecordData[] = [{ date: '2026-06-10', count: 12, sessions: [] }];
+    const r2: KickRecordData[] = [{ date: '2026-06-11', count: 9, sessions: [] }];
+    await saveKickRecords(USER_A, BABY_1, r1);
+    await saveKickRecords(USER_A, BABY_2, r2);
+    expect(await loadKickRecords(USER_A, BABY_1)).toEqual(r1);
+    expect(await loadKickRecords(USER_A, BABY_2)).toEqual(r2);
   });
 });
 
@@ -244,19 +261,28 @@ describe('ChildCheckup CRUD', () => {
 });
 
 // ============================================================
-// User-scoped: DadPrepProgress
+// Baby-scoped: DadPrepProgress
 // ============================================================
 describe('DadPrepProgress CRUD', () => {
   it('首次读取返回空数组', async () => {
-    expect(await loadDadPrepProgress(USER_A)).toEqual([]);
+    expect(await loadDadPrepProgress(USER_A, BABY_1)).toEqual([]);
   });
 
   it('保存后能取回', async () => {
     const progress: DadPrepProgress[] = [
       { itemId: 'dp-leave', isPrepared: true, preparedAt: '2026-06-10T00:00:00Z' },
     ];
-    await saveDadPrepProgress(USER_A, progress);
-    expect(await loadDadPrepProgress(USER_A)).toEqual(progress);
+    await saveDadPrepProgress(USER_A, BABY_1, progress);
+    expect(await loadDadPrepProgress(USER_A, BABY_1)).toEqual(progress);
+  });
+
+  it('不同宝宝的数据独立', async () => {
+    const p1: DadPrepProgress[] = [{ itemId: 'dp-leave', isPrepared: true }];
+    const p2: DadPrepProgress[] = [{ itemId: 'dp-route', isPrepared: true }];
+    await saveDadPrepProgress(USER_A, BABY_1, p1);
+    await saveDadPrepProgress(USER_A, BABY_2, p2);
+    expect(await loadDadPrepProgress(USER_A, BABY_1)).toEqual(p1);
+    expect(await loadDadPrepProgress(USER_A, BABY_2)).toEqual(p2);
   });
 });
 
@@ -326,6 +352,24 @@ describe('legacy migration (lazy)', () => {
     expect(result).toEqual(legacyData);
   });
 
+  it('新增 baby-level 工具记录：旧 key 懒迁移', async () => {
+    const contractions: ContractionRecord[] = [{ id: 1, startTime: '2026-06-10T08:00:00Z', endTime: '2026-06-10T08:01:30Z', duration: 90, interval: 0, date: '2026-06-10' }];
+    const kicks: KickRecordData[] = [{ date: '2026-06-10', count: 12, sessions: [] }];
+    const dadPrep: DadPrepProgress[] = [{ itemId: 'dp-leave', isPrepared: true }];
+
+    await AsyncStorage.setItem(`contraction_records_${USER_A}`, JSON.stringify(contractions));
+    await AsyncStorage.setItem(`kick_records_${USER_A}`, JSON.stringify(kicks));
+    await AsyncStorage.setItem(`dad_prep_${USER_A}`, JSON.stringify(dadPrep));
+
+    expect(await loadContractionRecords(USER_A, BABY_1)).toEqual(contractions);
+    expect(await loadKickRecords(USER_A, BABY_1)).toEqual(kicks);
+    expect(await loadDadPrepProgress(USER_A, BABY_1)).toEqual(dadPrep);
+
+    expect(await AsyncStorage.getItem(`contraction_records_${USER_A}_${BABY_1}`)).not.toBeNull();
+    expect(await AsyncStorage.getItem(`kick_records_${USER_A}_${BABY_1}`)).not.toBeNull();
+    expect(await AsyncStorage.getItem(`dad_prep_${USER_A}_${BABY_1}`)).not.toBeNull();
+  });
+
   it('存在新 key 时不会去读旧 key（避免覆盖用户更新）', async () => {
     const legacyKey = `growth_records_${USER_A}`;
     const newKey = `growth_records_${USER_A}_${BABY_1}`;
@@ -349,11 +393,17 @@ describe('purgeBabyStorage', () => {
     const records2: FeedingRecordData[] = [{ id: 1, time: '08:00', date: '2026-06-10' }];
     const prenatal: PrenatalCheckupRecord[] = [];
     const child: ChildCheckupRecord[] = [];
+    const contractions: ContractionRecord[] = [{ id: 1, startTime: '2026-06-10T08:00:00Z', endTime: '2026-06-10T08:01:30Z', duration: 90, interval: 0, date: '2026-06-10' }];
+    const kicks: KickRecordData[] = [{ date: '2026-06-10', count: 12, sessions: [] }];
+    const dadPrep: DadPrepProgress[] = [{ itemId: 'dp-leave', isPrepared: true }];
 
     await saveGrowthRecords(USER_A, BABY_1, records1);
     await saveFeedingRecords(USER_A, BABY_1, records2);
     await savePrenatalCheckupRecords(USER_A, BABY_1, prenatal);
     await saveChildCheckupRecords(USER_A, BABY_1, child);
+    await saveContractionRecords(USER_A, BABY_1, contractions);
+    await saveKickRecords(USER_A, BABY_1, kicks);
+    await saveDadPrepProgress(USER_A, BABY_1, dadPrep);
 
     await purgeBabyStorage(USER_A, BABY_1);
 
@@ -361,6 +411,9 @@ describe('purgeBabyStorage', () => {
     expect(await loadFeedingRecords(USER_A, BABY_1)).toEqual([]);
     expect(await loadPrenatalCheckupRecords(USER_A, BABY_1)).toEqual([]);
     expect(await loadChildCheckupRecords(USER_A, BABY_1)).toEqual([]);
+    expect(await loadContractionRecords(USER_A, BABY_1)).toEqual([]);
+    expect(await loadKickRecords(USER_A, BABY_1)).toEqual([]);
+    expect(await loadDadPrepProgress(USER_A, BABY_1)).toEqual([]);
   });
 
   it('不删除其他宝宝的数据', async () => {

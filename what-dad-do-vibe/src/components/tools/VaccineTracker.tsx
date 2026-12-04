@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Modal, TextInput, Alert, Platform, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { getVaccines, getUserVaccinations, setVaccinationStatus } from '../../lib/api';
 import { Vaccine, VaccineDose, UserVaccination } from '../../lib/supabase';
 import { useColors } from '../../context/ThemeContext';
 import { useApp } from '../../context/AppContext';
 import { radius, spacing, typography, shadows } from '../../styles/tokens';
 import { LoadingDot } from './ToolBase';
+import { useVaccineData } from './useVaccineData';
 
 const CELL_H = 36;
 
@@ -15,9 +15,7 @@ export function VaccineTracker({ userId, expanded }: { userId: string; babyGende
   const colors = useColors();
   const { state } = useApp();
   const { width: screenW } = useWindowDimensions();
-  const [vaccines, setVaccines] = useState<(Vaccine & { doses: VaccineDose[] })[]>([]);
-  const [userVax, setUserVax] = useState<Map<number, UserVaccination>>(new Map());
-  const [loading, setLoading] = useState(true);
+  const { vaccines, userVax, loading, grouped, updateVaccination } = useVaccineData(userId, state.currentBabyId);
   const [showModal, setShowModal] = useState(false);
   const [selectedDose, setSelectedDose] = useState<number | null>(null);
   const [isDone, setIsDone] = useState(false);
@@ -26,27 +24,6 @@ export function VaccineTracker({ userId, expanded }: { userId: string; babyGende
   const [year, setYear] = useState(String(now.getFullYear()));
   const [month, setMonth] = useState(String(now.getMonth() + 1).padStart(2, '0'));
   const [day, setDay] = useState(String(now.getDate()).padStart(2, '0'));
-
-  useEffect(() => {
-    if (!userId) { setLoading(false); return; }
-    setLoading(true);
-    (async () => {
-      try {
-        const [vaxList, userVaxList] = await Promise.all([
-          getVaccines(),
-          getUserVaccinations(userId, state.currentBabyId!),
-        ]);
-        setVaccines(vaxList);
-        const map = new Map<number, UserVaccination>();
-        userVaxList.forEach(v => map.set(v.dose_id, v));
-        setUserVax(map);
-      } catch (e) {
-        console.error('Failed to load vaccine data:', e);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [userId]);
 
   const openConfirm = (doseId: number, current?: UserVaccination) => {
     const done = current?.is_vaccinated || false;
@@ -73,28 +50,16 @@ export function VaccineTracker({ userId, expanded }: { userId: string; babyGende
     }
     setSaving(true);
     try {
-      if (isDone) {
-        const res = await setVaccinationStatus(userId, state.currentBabyId!, selectedDose, false);
-        setUserVax(prev => { const m = new Map(prev); m.set(selectedDose, res); return m; });
-      } else {
-        const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        const res = await setVaccinationStatus(userId, state.currentBabyId!, selectedDose, true, dateStr);
-        setUserVax(prev => { const m = new Map(prev); m.set(selectedDose, res); return m; });
-      }
+      const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      await updateVaccination(selectedDose, state.currentBabyId!, !isDone, isDone ? undefined : dateStr);
       setShowModal(false);
-    } catch (e: any) {
-      if (Platform.OS === 'web') { window.alert('操作失败：' + (e.message || '未知错误')); } else { Alert.alert('操作失败', e.message); }
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : '未知错误';
+      if (Platform.OS === 'web') { window.alert('操作失败：' + message); } else { Alert.alert('操作失败', message); }
     } finally {
       setSaving(false);
     }
   };
-
-  // 按免费/自费分组
-  const grouped = useMemo(() => {
-    const free = vaccines.filter(v => v.category === '免费');
-    const paid = vaccines.filter(v => v.category === '自费');
-    return { free, paid };
-  }, [vaccines]);
 
   const maxDoses = useMemo(() => Math.max(...vaccines.map(v => v.total_doses), 4), [vaccines]);
   // 表格宽度自适应
@@ -132,7 +97,7 @@ export function VaccineTracker({ userId, expanded }: { userId: string; babyGende
     // 弹窗
     overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.xl },
     modal: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.xl, width: '100%', maxWidth: 360 },
-    modalTitle: { ...typography.title3, fontWeight: '700', marginBottom: spacing.md },
+    modalTitle: { ...typography.title3, fontWeight: '700', color: colors.fg, marginBottom: spacing.md },
     modalHint: { ...typography.footnote, color: colors.fgSecondary, marginBottom: spacing.md },
     dateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, marginBottom: spacing.lg },
     dateField: { alignItems: 'center' },

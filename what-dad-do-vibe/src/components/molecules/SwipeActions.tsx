@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Animated, PanResponder, Platform, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../../context/ThemeContext';
@@ -20,6 +20,8 @@ type SwipeActionsProps = {
   wrapStyle?: StyleProp<ViewStyle>;
   /** 可滑动内容样式（卡牌形态需要撑满高度） */
   contentStyle?: StyleProp<ViewStyle>;
+  /** 为 false 时不接管横向手势（平铺页由外层做整页翻页） */
+  swipeEnabled?: boolean;
 };
 
 // 左滑触发 onSwipeLeft（右侧露出右标签），右滑触发 onSwipeRight（左侧露出左标签）
@@ -32,6 +34,7 @@ function SwipeActions({
   rightColor,
   wrapStyle,
   contentStyle,
+  swipeEnabled = true,
 }: SwipeActionsProps) {
   const colors = useColors();
   const translateX = useRef(new Animated.Value(0)).current;
@@ -44,7 +47,7 @@ function SwipeActions({
   // 新的按下会重置标记，正常点按不受影响。
   useEffect(() => {
     if (Platform.OS !== 'web') return;
-    const node: any = wrapRef.current;
+    const node = wrapRef.current as unknown as HTMLElement | null;
     if (!node || typeof node.addEventListener !== 'function') return;
     const onMouseDown = () => { swallowClickRef.current = false; };
     const onClick = (e: MouseEvent) => {
@@ -77,13 +80,13 @@ function SwipeActions({
     actionText: { ...typography.caption1, fontWeight: '600', color: '#fff' },
   }), [colors, rightColor]);
 
-  const springBack = () => {
+  const springBack = useCallback(() => {
     Animated.spring(translateX, { toValue: 0, useNativeDriver: USE_NATIVE_DRIVER, bounciness: 0 }).start();
-  };
+  }, [translateX]);
 
   const panResponder = useMemo(
     () =>
-      PanResponder.create({
+      !swipeEnabled ? { panHandlers: {} } : PanResponder.create({
         onMoveShouldSetPanResponder: (_e, g) =>
           Math.abs(g.dx) > CLAIM_DISTANCE && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
         onPanResponderMove: (_e, g) => {
@@ -108,7 +111,7 @@ function SwipeActions({
         // 滑动动作优先于父级横向翻页，避免拖到一半被翻页抢走
         onPanResponderTerminationRequest: () => false,
       }),
-    [onSwipeLeft, onSwipeRight],
+    [onSwipeLeft, onSwipeRight, swipeEnabled, springBack, translateX],
   );
 
   const leftOpacity = translateX.interpolate({
@@ -124,16 +127,18 @@ function SwipeActions({
 
   return (
     <View ref={wrapRef} style={[styles.wrap, wrapStyle]}>
-      <View style={styles.backdrop}>
-        <Animated.View style={[styles.action, styles.actionLeft, { opacity: leftOpacity }]}>
-          <Ionicons name="trash-outline" size={16} color="#fff" />
-          <Text style={styles.actionText}>{leftLabel}</Text>
-        </Animated.View>
-        <Animated.View style={[styles.action, styles.actionRight, { opacity: rightOpacity }]}>
-          <Ionicons name="checkmark" size={16} color="#fff" />
-          <Text style={styles.actionText}>{rightLabel}</Text>
-        </Animated.View>
-      </View>
+      {swipeEnabled && (
+        <View style={styles.backdrop}>
+          <Animated.View style={[styles.action, styles.actionLeft, { opacity: leftOpacity }]}>
+            <Ionicons name="trash-outline" size={16} color="#fff" />
+            <Text style={styles.actionText}>{leftLabel}</Text>
+          </Animated.View>
+          <Animated.View style={[styles.action, styles.actionRight, { opacity: rightOpacity }]}>
+            <Ionicons name="checkmark" size={16} color="#fff" />
+            <Text style={styles.actionText}>{rightLabel}</Text>
+          </Animated.View>
+        </View>
+      )}
       <Animated.View style={[contentStyle, { transform: [{ translateX }] }]} {...panResponder.panHandlers}>
         {children}
       </Animated.View>

@@ -4,8 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useApp } from '../src/context/AppContext';
-import { useAuth } from '../src/context/AuthContext';
-import { calculateStageFromDueDate, calculateBirthAge } from '../src/lib/stages';
+import { calculateBabyStatus } from '../src/lib/stages';
 import { useColors, useTheme } from '../src/context/ThemeContext';
 import { spacing, radius, typography, shadows, MAX_FONT_SCALE } from '../src/styles/tokens';
 import { DatePicker } from '../src/components/DatePicker';
@@ -15,16 +14,17 @@ export default function BabyInfoScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { state, addBaby, updateBabyGender, archiveBaby } = useApp();
-  const { user } = useAuth();
   const { babyId, mode, from } = useLocalSearchParams<{ babyId?: string; mode?: string; from?: string }>();
 
   const existingBaby = babyId
     ? state.babies.find(b => b.id === babyId)
     : mode === 'new' ? null : state.babies[0];
   // 阶段按 URL 指定的宝宝计算，不能用全局 state.stage（那是当前激活宝宝的）
-  const babyStage = existingBaby?.dueDate ? calculateStageFromDueDate(existingBaby.dueDate) : null;
-  const isPostpartum = babyStage?.stage === 'postpartum';
-  const birthAgeLabel = existingBaby?.dueDate ? calculateBirthAge(existingBaby.dueDate, existingBaby.birthDate) : '';
+  const babyStatus = existingBaby
+    ? calculateBabyStatus(existingBaby.dueDate, existingBaby.birthDate)
+    : null;
+  const babyStage = babyStatus;
+  const isPostpartum = babyStatus?.stage === 'postpartum';
 
   const [dueDate, setDueDate] = useState(existingBaby?.dueDate || new Date().toISOString().split('T')[0]);
   // 备孕中模式（仅新增时可用）
@@ -60,7 +60,11 @@ export default function BabyInfoScreen() {
     borderWidth: 1, borderColor: isDark ? '#3A372F' : '#E3D9C6',
   },
   babyEmoji: { fontSize: 56, marginBottom: spacing.sm },
-  babyName: { ...typography.title1, fontWeight: '700', color: isDark ? '#D9CCB2' : '#5C4A33', marginBottom: spacing.xs },
+  babyName: {
+    ...typography.title1, fontWeight: '700', color: isDark ? '#D9CCB2' : '#5C4A33', marginBottom: spacing.xs,
+    // 父容器是 alignItems:'center'，长名字会按最大内容宽度撑出卡片，改为撑满后居中省略
+    alignSelf: 'stretch', textAlign: 'center',
+  },
   babyTag: {
     backgroundColor: isDark ? '#4E4030' : '#B39B78', paddingHorizontal: spacing.md, paddingVertical: spacing.xs,
     borderRadius: radius.sm, marginBottom: spacing.md,
@@ -223,7 +227,7 @@ export default function BabyInfoScreen() {
       }
       safeAlert('保存成功', '孕期信息已更新');
       router.back();
-    } catch (error) {
+    } catch (_error) {
       safeAlert('保存失败', '请重试');
     } finally {
       setSaving(false);
@@ -282,7 +286,7 @@ export default function BabyInfoScreen() {
         {existingBaby && isPostpartum ? (
           <View style={styles.babyCard}>
             <Ionicons name={existingBaby.gender === 'girl' ? 'woman-outline' : 'man-outline'} size={32} color={colors.fgSecondary} />
-            <Text style={styles.babyName}>{existingBaby.name || '宝宝'}</Text>
+            <Text style={styles.babyName} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>{existingBaby.name || '宝宝'}</Text>
             <View style={styles.babyTag}><Text style={styles.babyTagText}>已出生</Text></View>
             <View style={styles.babyDivider} />
             <View style={styles.infoRow}>
@@ -293,7 +297,7 @@ export default function BabyInfoScreen() {
             <View style={styles.infoRow}>
               <Ionicons name="time-outline" size={16} color={colors.warning} />
               <Text style={styles.infoLabel}>宝宝</Text>
-              <Text style={styles.infoValue}>{birthAgeLabel || '未记录'}</Text>
+              <Text style={styles.infoValue}>{babyStatus?.birthAgeLabel || '未记录'}</Text>
             </View>
             <View style={styles.infoRow}>
               <Ionicons name="calendar-outline" size={16} color={colors.warning} />

@@ -7,6 +7,7 @@
 import {
   calculateStageFromDueDate,
   calculateBirthAge,
+  calculateBabyStatus,
   STAGE_LABELS,
   STAGES,
   PregnancyStage,
@@ -89,8 +90,14 @@ describe('calculateBirthAge', () => {
     expect(calculateBirthAge('2026-12-01', null)).toBe('');
   });
 
+  it('birthDate 未持久化时不展示年龄（不得用预产期冒充出生日期）', () => {
+    expect(calculateBirthAge('2026-06-10', null)).toBe('');
+    expect(calculateBirthAge('2026-05-27', undefined)).toBe('');
+    expect(calculateBirthAge('2026-05-27', '')).toBe('');
+  });
+
   it('出生日期为今天时返回 "0天"', () => {
-    expect(calculateBirthAge('2026-06-10', null)).toBe('0天');
+    expect(calculateBirthAge('2026-06-10', '2026-06-10')).toBe('0天');
   });
 
   it('出生 2 周时返回 "2周"', () => {
@@ -115,15 +122,6 @@ describe('calculateBirthAge', () => {
 
   it('出生超过 3 年时返回 "X岁"', () => {
     expect(calculateBirthAge('2022-01-01', '2022-01-01')).toBe('4岁');
-  });
-
-  it('无 birthDate 时回退到 dueDate', () => {
-    // 5月27日出生 → 2周前
-    expect(calculateBirthAge('2026-05-27', undefined)).toBe('2周');
-  });
-
-  it('birthDate 为空字符串时回退到 dueDate', () => {
-    expect(calculateBirthAge('2026-05-27', '')).toBe('2周');
   });
 
   it('出生不足 1 周时返回 "X天"', () => {
@@ -243,5 +241,42 @@ describe('calculateStageFromDueDate', () => {
     const result = calculateStageFromDueDate('2026-10-01');
     expect(result.stageLabel).not.toMatch(/[\u{1F600}-\u{1F64F}]/u);
     expect(result.stageLabel).not.toMatch(/[\u{1F300}-\u{1F5FF}]/u);
+  });
+});
+
+// ============================================================
+// 跨天重算 / 统一派生状态（P0-9）
+// ============================================================
+describe('P0-9 阶段/年龄口径统一', () => {
+  it('显式传入 now 时可跨天重算阶段与年龄', () => {
+    const dueDate = '2026-06-11';
+    const before = calculateStageFromDueDate(dueDate, new Date('2026-06-10T12:00:00Z'));
+    const after = calculateStageFromDueDate(dueDate, new Date('2026-06-12T12:00:00Z'));
+    expect(before.stage).toBe('third');
+    expect(after.stage).toBe('postpartum');
+  });
+
+  it('calculateBabyStatus：未出生时不展示年龄', () => {
+    const status = calculateBabyStatus('2026-09-01', '2026-09-01', new Date('2026-06-10T12:00:00Z'));
+    expect(status.stage).toBe('third');
+    expect(status.birthAgeLabel).toBe('');
+  });
+
+  it('calculateBabyStatus：无 birthDate 时即使已过预产期也不展示年龄', () => {
+    const status = calculateBabyStatus('2026-05-27', null, new Date('2026-06-10T12:00:00Z'));
+    expect(status.stage).toBe('postpartum');
+    expect(status.birthAgeLabel).toBe('');
+  });
+
+  it('calculateBabyStatus：birthDate 已持久化时展示正确年龄', () => {
+    const status = calculateBabyStatus('2026-06-01', '2026-05-27', new Date('2026-06-10T12:00:00Z'));
+    expect(status.stage).toBe('postpartum');
+    expect(status.birthAgeLabel).toBe('2周');
+  });
+
+  it('now 显式传入时按参考时间计算，不再把 dueDate 当今天', () => {
+    // 回归：旧实现 updateBabyGender 把 dueDate 当“今天”传给 calculateBirthAge，导致年龄错误
+    expect(calculateBirthAge('2026-05-27', '2026-05-27', new Date('2026-05-27T12:00:00Z'))).toBe('0天');
+    expect(calculateBirthAge('2026-05-27', '2026-05-27', new Date('2026-06-10T12:00:00Z'))).toBe('2周');
   });
 });

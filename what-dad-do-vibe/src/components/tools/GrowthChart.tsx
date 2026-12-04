@@ -1,13 +1,13 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { GrowthDataPoint, BOY_GROWTH, GIRL_GROWTH } from '../../lib/growth-chart-data';
 import { useColors } from '../../context/ThemeContext';
 import { spacing, typography } from '../../styles/tokens';
 
-const W = 300, PANEL_H = 140, GAP = 2;
+// 图表宽度按容器实际宽度取（上限 300），避免窄屏上固定 300 撑出卡片
+const DEFAULT_W = 300, MIN_W = 220, PANEL_H = 140, GAP = 2;
 const TOTAL_H = PANEL_H * 2 + GAP + 24;
 const PAD_L = 32, PAD_R = 4, PAD_T = 16, PAD_B = 6;
-const PLOT_W = W - PAD_L - PAD_R;
 const PLOT_H = PANEL_H - PAD_T - PAD_B;
 
 interface Record { month: number; height: number; weight: number; }
@@ -31,9 +31,10 @@ function drawPanel(
   colorP: string, colorM: string, band1: string, band2: string,
   records: { month: number; value: number }[],
   topOffset: number,
+  plotW: number,
   s: ReturnType<typeof StyleSheet.create>,
 ) {
-  const x = (m: number) => PAD_L + (m / 36) * PLOT_W;
+  const x = (m: number) => PAD_L + (m / 36) * plotW;
   const yPos = (v: number) => topOffset + PAD_T + ((yMax - v) / (yMax - yMin)) * PLOT_H;
 
   const els: React.ReactElement[] = [];
@@ -41,8 +42,8 @@ function drawPanel(
   // 水平网格线
   for (let v = yMin; v <= yMax; v += yStep) {
     const yy = yPos(v);
-    els.push(<View key={`hg-${v}`} style={[s.grid, { top: yy, left: PAD_L, width: PLOT_W }]} />);
-    els.push(<Text key={`yl-${v}`} style={[s.yLbl, { top: yy - 5 }]}>{v}</Text>);
+    els.push(<View key={`hg-${v}`} style={[s.grid, { top: yy, left: PAD_L, width: plotW }]} />);
+    els.push(<Text key={`yl-${v}`} style={[s.yLbl, { top: yy - 5 }]} allowFontScaling={false}>{v}</Text>);
   }
 
   // 色带
@@ -89,6 +90,8 @@ function drawPanel(
 
 export function GrowthChart({ gender, records }: Props) {
   const colors = useColors();
+  const [chartW, setChartW] = useState(DEFAULT_W);
+  const plotW = chartW - PAD_L - PAD_R;
   const ds = gender === 'boy' ? BOY_GROWTH : GIRL_GROWTH;
   const lenData = ds.length;
   const wtData = ds.weight;
@@ -100,7 +103,7 @@ export function GrowthChart({ gender, records }: Props) {
   const wtMin = 0;
   const wtMax = Math.ceil(Math.max(...wv) / 2) * 2;
 
-  const xFn = (m: number) => PAD_L + (m / 36) * PLOT_W;
+  const xFn = (m: number) => PAD_L + (m / 36) * plotW;
 
   const s = useMemo(() => StyleSheet.create({
     wrapper: { alignItems: 'center', marginVertical: spacing.sm },
@@ -119,29 +122,35 @@ export function GrowthChart({ gender, records }: Props) {
   }), [colors]);
 
   return (
-    <View style={s.wrapper}>
+    <View
+      style={s.wrapper}
+      onLayout={(e) => {
+        const w = Math.floor(e.nativeEvent.layout.width);
+        if (w > 0) setChartW(Math.max(MIN_W, Math.min(DEFAULT_W, w)));
+      }}
+    >
       <Text style={s.title}>生长曲线</Text>
-      <View style={{ width: W, height: TOTAL_H }}>
-        <View style={{ position: 'absolute', left: 0, top: 0, width: W, height: TOTAL_H, backgroundColor: colors.bg, borderRadius: 8 }} />
+      <View style={{ width: chartW, height: TOTAL_H }}>
+        <View style={{ position: 'absolute', left: 0, top: 0, width: chartW, height: TOTAL_H, backgroundColor: colors.bg, borderRadius: 8 }} />
 
         {/* 上半：身长 */}
-        {drawPanel(lenData, lenMin, lenMax, 5, '#B37A6E', '#AE5D4C', '#F6EDE8', '#33231D', records.map(r => ({ month: r.month, value: r.height })), 0, s)}
+        {drawPanel(lenData, lenMin, lenMax, 5, '#B37A6E', '#AE5D4C', '#F6EDE8', '#33231D', records.map(r => ({ month: r.month, value: r.height })), 0, plotW, s)}
 
         {/* 分隔线 */}
-        <View style={{ position: 'absolute', left: PAD_L, top: PANEL_H, width: PLOT_W, height: 0.5, backgroundColor: colors.border }} />
+        <View style={{ position: 'absolute', left: PAD_L, top: PANEL_H, width: plotW, height: 0.5, backgroundColor: colors.border }} />
 
         {/* 下半：体重 */}
-        {drawPanel(wtData, wtMin, wtMax, 2, '#8A9BA6', '#647B85', '#EAEDEF', '#232B2E', records.map(r => ({ month: r.month, value: r.weight })), PANEL_H + GAP, s)}
+        {drawPanel(wtData, wtMin, wtMax, 2, '#8A9BA6', '#647B85', '#EAEDEF', '#232B2E', records.map(r => ({ month: r.month, value: r.weight })), PANEL_H + GAP, plotW, s)}
 
         {/* X 轴 */}
         {[0, 6, 12, 18, 24, 30, 36].map(m => (
-          <Text key={m} style={[s.xLbl, { left: xFn(m) - 6, top: TOTAL_H - 30 }]}>{m}</Text>
+          <Text key={m} style={[s.xLbl, { left: xFn(m) - 6, top: TOTAL_H - 30 }]} allowFontScaling={false}>{m}</Text>
         ))}
-        <Text style={[s.xLbl, { left: W / 2 - 14, top: TOTAL_H - 14, fontWeight: '600', width: 28 }]}>月龄</Text>
+        <Text style={[s.xLbl, { left: chartW / 2 - 14, top: TOTAL_H - 14, fontWeight: '600', width: 28 }]} allowFontScaling={false}>月龄</Text>
 
         {/* 轴标题 */}
-        <Text style={[s.axisTitle, { left: PAD_L - 2, top: 2, color: '#AE5D4C' }]}>身长 cm</Text>
-        <Text style={[s.axisTitle, { left: PAD_L - 2, top: PANEL_H + GAP + 2, color: '#647B85' }]}>体重 kg</Text>
+        <Text style={[s.axisTitle, { left: PAD_L - 2, top: 2, color: '#AE5D4C' }]} allowFontScaling={false}>身长 cm</Text>
+        <Text style={[s.axisTitle, { left: PAD_L - 2, top: PANEL_H + GAP + 2, color: '#647B85' }]} allowFontScaling={false}>体重 kg</Text>
       </View>
 
       <View style={s.legend}>

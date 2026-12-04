@@ -182,7 +182,7 @@ export function useTaskActions(
     try {
       const updatesObj = updates as { [k: string]: unknown };
       const dbUpdates = toSnakeCaseKeys(updatesObj);
-      await updateTaskInDb(id, dbUpdates as any);
+      await updateTaskInDb(id, dbUpdates);
     } catch (error) {
       notifyError('更新任务', error);
       if (original) dispatch({ type: 'UPDATE_TASK', payload: { id, updates: original } });

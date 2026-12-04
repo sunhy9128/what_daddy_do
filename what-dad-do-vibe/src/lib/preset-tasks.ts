@@ -4,9 +4,7 @@
  * 2026-09 收敛：原双源（DB preset_tasks 表 + 本文件兜底）合并为代码单源，
  * DB 表由 021 迁移删除。合并时 SQL 侧的 custom 类型统一归入 daily（010 已消灭 custom）。
  *
- * 用途：
- * 1. 新用户首次登录种子注入（ensurePresetTasks.ts，按 (user_id, title) 去重）
- * 2. 任务页「可添加任务」推荐列表
+ * 用途：新用户首次登录种子注入（ensurePresetTasks.ts，按 (user_id, baby_id, title, stage) 去重）。
  */
 
 export type PregnancyStageOrPostpartum = 'preconception' | 'first' | 'second' | 'third' | 'postpartum';

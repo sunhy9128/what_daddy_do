@@ -1,8 +1,15 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const supabaseUrl = 'https://bckqyruxcusaaarrpyif.supabase.co';
-const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJja3F5cnV4Y3VzYWFhcnJweWlmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwMzU4MTUsImV4cCI6MjA5MzYxMTgxNX0.2FOrt5mdReu_Agmf_oOHewDhITS7dwio-ZbB4aVHaKA';
+// Supabase 项目 URL 是公开配置，可保留默认值；客户端 key 必须从环境变量读取。
+// Expo 仅将 EXPO_PUBLIC_ 前缀的变量注入客户端包，请在 .env.local 中配置
+// EXPO_PUBLIC_SUPABASE_ANON_KEY（该文件已被 gitignore），不要在源码中硬编码。
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://bckqyruxcusaaarrpyif.supabase.co';
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+
+if (!supabaseAnonKey) {
+  throw new Error('缺少 EXPO_PUBLIC_SUPABASE_ANON_KEY，请在项目根目录 .env.local 中配置后重试（该文件已被 gitignore）。');
+}
 
 /**
  * AsyncStorage → Supabase Storage 适配层
@@ -90,6 +97,7 @@ export interface FoodSafety {
   baby_1_3y: 'safe' | 'caution' | 'forbidden';
   note: string | null;
   sort_order: number;
+  created_at: string;
 }
 
 export interface Task {
@@ -131,14 +139,6 @@ export interface UrgentNote {
   dismissed_at: string | null;
 }
 
-export interface PostComment {
-  id: string;
-  post_id: string;
-  user_id: string;
-  content: string;
-  created_at: string;
-}
-
 export interface Vaccine {
   id: number;
   name: string;
@@ -170,40 +170,13 @@ export interface UserVaccination {
   updated_at: string;
 }
 
-export interface KnowledgeArticle {
-  id: number;
-  emoji: string;
-  title: string;
-  content: string;
-  read_time: string;
-  category: string;
-  stage: string | null;
-  source: string | null;
-  sort_order: number;
-  is_published: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CommunityPost {
-  id: string;
-  user_id: string;
-  author_name: string;
-  title: string;
-  content: string;
-  category: string;
-  likes: number;
-  comments: number;
-  created_at: string;
-}
-
 // 物品准备
 export interface PresetItem {
   id: string;
   name: string;
   description: string | null;
   category: '喂养' | '洗护' | '衣物' | '睡眠' | '出行' | '妈妈用品' | '产后恢复' | '医疗' | '其他';
-  period: 'preconception' | 'first' | 'second' | 'third' | 'postpartum_0_3m' | 'postpartum_3_12m' | 'postpartum_1_3y';
+  period: 'preconception' | 'first' | 'second' | 'third' | 'postpartum';
   quantity_suggestion: string | null;
   preparation_timing: string | null;
   essential_level: 'essential' | 'recommended' | 'optional';
@@ -230,7 +203,7 @@ export interface PsychologicalSupport {
   id: string;
   title: string;
   content: string;
-  period: 'preconception' | 'first' | 'second' | 'third' | 'postpartum_0_3m' | 'postpartum_3_12m' | 'postpartum_1_3y';
+  period: 'preconception' | 'first' | 'second' | 'third' | 'postpartum';
   support_type: 'emotion' | 'communication' | 'action' | 'knowledge';
   tips: string[];
   sort_order: number;
@@ -245,7 +218,6 @@ export interface PsychologicalSupport {
 
 export interface WellChildVisit {
   id: number;
-  slug: string;
   name: string;
   age_label: string;
   min_age_days: number;
@@ -288,4 +260,54 @@ export interface UserWellChildRecord {
   notes: string | null;
   created_at: string;
   updated_at: string;
+}
+
+// 书籍推荐工具（迁移 025/026）
+export type BookAudience = 'child' | 'parent';
+export type BookStageKey = 'infant' | 'toddler' | 'preschool' | 'parent';
+
+export interface Book {
+  id: string;
+  title: string;
+  author: string;
+  cover_url: string | null;
+  publisher: string | null;
+  description: string;
+  audience: BookAudience;
+  min_months: number;
+  max_months: number | null;
+  category: string;
+  source_note: string | null;
+  source_url: string | null;
+  sort_order: number;
+  created_at: string;
+}
+
+export interface BookList {
+  id: string;
+  title: string;
+  subtitle: string;
+  stage_key: BookStageKey;
+  audience: BookAudience;
+  sort_order: number;
+  created_at: string;
+}
+
+export interface BookListItem {
+  book_list_id: string;
+  book_id: string;
+  sort_order: number;
+  highlight: string;
+}
+
+export interface BookWithHighlight extends Book {
+  highlight: string;
+}
+
+export interface DailyTip {
+  id: string;
+  stage_key: string;
+  content: string;
+  sort_order: number;
+  created_at: string;
 }
