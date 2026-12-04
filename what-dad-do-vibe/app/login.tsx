@@ -1,16 +1,18 @@
 import { useState, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity, KeyboardAvoidingView, ScrollView, Platform, Alert, Image } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../src/context/AuthContext';
-
 import { useColors } from '../src/context/ThemeContext';
 import { spacing, radius, shadows, typography, MAX_FONT_SCALE } from '../src/styles/tokens';
+import { resolvePostLoginRoute } from '../src/lib/onboardingRouting';
+import { loadOnboardingCompleted } from '../src/lib/storage';
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { signIn, signUp, session, loading: authLoading } = useAuth();
+  const segments = useSegments();
+  const { signIn, signUp, session, user, loading: authLoading } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -47,11 +49,18 @@ export default function LoginScreen() {
   switchAction: { ...typography.callout, color: colors.accent, fontWeight: '600', marginLeft: spacing.xs },
 }), [colors]);
 
+  // 已有 session（App 从后台恢复等场景）：完成标志读完后一次跳到位，不闪首页。
+  // 这里有独立保护，因为 root 的 AuthRedirector 也要等 AsyncStorage 读取。
   useEffect(() => {
-    if (!authLoading && session) {
-      router.replace('/(tabs)');
-    }
-  }, [session, authLoading, router]);
+    if (authLoading || !session || !user) return;
+    let alive = true;
+    // 加一层保护：只有仍停留在登录页时才 replace，避免和 root 守卫互相打断。
+    if (segments[0] !== 'login') return;
+    loadOnboardingCompleted(user.id).then(done => {
+      if (alive && segments[0] === 'login') router.replace(resolvePostLoginRoute(done));
+    });
+    return () => { alive = false; };
+  }, [session, user, authLoading, router, segments]);
 
   if (authLoading) return null;
 
@@ -68,8 +77,9 @@ export default function LoginScreen() {
         await signUp(email, password);
         safeAlert('注册成功', '请检查邮箱验证链接');
       } else {
-        await signIn(email, password);
-        router.replace('/(tabs)');
+        const signedInUser = await signIn(email, password);
+        const done = await loadOnboardingCompleted(signedInUser.id);
+        router.replace(resolvePostLoginRoute(done));
       }
     } catch (e) {
       safeAlert('错误', e instanceof Error ? e.message : '操作失败');

@@ -15,7 +15,9 @@ import {
 } from '../activeToolsService';
 
 const USER = 'user-aaa';
+const OTHER_USER = 'user-bbb';
 const key = `user_tools_${USER}`;
+const otherKey = `user_tools_${OTHER_USER}`;
 
 beforeEach(async () => {
   await AsyncStorage.clear();
@@ -60,8 +62,11 @@ describe('activeToolsService', () => {
 
   it('不同用户互不干扰', async () => {
     await initializeActiveTools(USER, [{ instanceId: 'i1', toolId: 'a' }]);
-    await saveActiveTools('user-bbb', [{ instanceId: 'i2', toolId: 'b' }]);
-    expect(await loadActiveTools('user-bbb')).toEqual([{ instanceId: 'i2', toolId: 'b' }]);
+    await saveActiveTools(OTHER_USER, [{ instanceId: 'i2', toolId: 'b' }]);
+    // 用 loadActiveTools 等待 user-bbb 的队列完成，再直接读底层存储；
+    // 随便调用 load 只关闭抑制窗口，不会写入数据。
+    await loadActiveTools(OTHER_USER);
+    expect(await AsyncStorage.getItem(otherKey)).toBe(JSON.stringify([{ instanceId: 'i2', toolId: 'b' }]));
     expect(await AsyncStorage.getItem(key)).toBe(JSON.stringify([{ instanceId: 'i1', toolId: 'a' }]));
   });
 });

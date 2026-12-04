@@ -30,10 +30,11 @@ const suppressLegacyWrites = new Set<string>();
 
 function enqueueWrite(userId: string, task: () => Promise<void>): Promise<void> {
   const prev = writeQueues.get(userId) ?? Promise.resolve();
+  // 这里把上一环的错误吞掉，只用于链式排队；调用方拿到的 next 仍保留自己的 rejection。
   const next = prev.catch(() => undefined).then(task);
   writeQueues.set(userId, next);
-  // 队列结束后清理引用，避免长期持有已完成的 Promise
-  next.finally(() => {
+  // 队列结束后清理引用，同时消费 rejection，避免未处理的 Promise rejection 终止测试进程。
+  void next.catch(() => undefined).finally(() => {
     if (writeQueues.get(userId) === next) writeQueues.delete(userId);
   });
   return next;
@@ -72,14 +73,11 @@ export async function saveActiveTools(userId: string, tools: StoredToolInstance[
  * 写入后开启抑制窗口，阻止随后到达的旧 state 写入覆盖之。
  */
 export async function initializeActiveTools(userId: string, tools: StoredToolInstance[]): Promise<void> {
-  suppressLegacyWrites.add(userId);
   await enqueueWrite(userId, async () => {
-    try {
-      await AsyncStorage.setItem(keyFor(userId), JSON.stringify(tools));
-    } catch (e) {
-      console.error('initializeActiveTools failed', e);
-    }
+    await AsyncStorage.setItem(keyFor(userId), JSON.stringify(tools));
   });
+  // 写入成功后再开启抑制窗口；失败时保持窗口关闭，允许正常重试。
+  suppressLegacyWrites.add(userId);
 }
 
 // 仅供测试使用：清空内存中的队列与抑制状态
