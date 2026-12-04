@@ -578,7 +578,7 @@ export default function HomeScreen() {
                     ))}
                   </View>
                 </View>
-                <FlatPager page={urgentDeck.page} pageCount={urgentDeck.pageCount} onChange={urgentDeck.setPage} />
+                <FlatPager page={urgentDeck.page} pageCount={urgentDeck.pageCount} onChange={urgentDeck.animateToPage} />
               </>
             ) : (
               <>
@@ -664,7 +664,7 @@ export default function HomeScreen() {
                 })}
               </View>
             </View>
-            <FlatPager page={prepDeck.page} pageCount={prepDeck.pageCount} onChange={prepDeck.setPage} />
+            <FlatPager page={prepDeck.page} pageCount={prepDeck.pageCount} onChange={prepDeck.animateToPage} />
           </>
         ) : (
           <>
@@ -776,7 +776,7 @@ export default function HomeScreen() {
                     ))}
                   </View>
                 </View>
-                <FlatPager page={supportDeck.page} pageCount={supportDeck.pageCount} onChange={supportDeck.setPage} />
+                <FlatPager page={supportDeck.page} pageCount={supportDeck.pageCount} onChange={supportDeck.animateToPage} />
               </>
             ) : (
               <>

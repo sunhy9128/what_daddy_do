@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { Animated, Easing, PanResponder, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions, type ViewProps } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { MAX_FONT_SCALE, radius, spacing, typography } from '../../styles/tokens';
@@ -86,10 +86,46 @@ export function useFlatPageSwipe({
   page: number;
   pageCount: number;
   onChange: (page: number) => void;
-}): { swipeHandlers: Partial<ViewProps>; swipeAnim: Animated.Value } {
+}): {
+  swipeHandlers: Partial<ViewProps>;
+  swipeAnim: Animated.Value;
+  animateToPage: (target: number, gestureDx?: number) => void;
+} {
   const swipeAnim = useRef(new Animated.Value(0)).current;
   const { width: windowWidth } = useWindowDimensions();
   const animatingRef = useRef(false);
+
+  const animateToPage = useCallback((target: number, gestureDx?: number) => {
+    if (animatingRef.current || target === page || target < 0 || target >= pageCount) return;
+
+    const direction = Math.sign(target - page);
+    const slideOut = getFlatPageSwipeSlideOut(direction, gestureDx ?? 0, windowWidth);
+    animatingRef.current = true;
+    // 1) 旧页沿手势方向滑出；2) 换页；3) 新页从反侧滑入。
+    // 全程保持单向位移，不会先弹回原点再突然切换。
+    Animated.timing(swipeAnim, {
+      toValue: slideOut,
+      duration: 180,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (!finished) {
+        animatingRef.current = false;
+        return;
+      }
+      swipeAnim.setValue(getFlatPageSwipeSlideIn(direction, windowWidth));
+      onChange(target);
+      Animated.spring(swipeAnim, {
+        toValue: 0,
+        useNativeDriver: true,
+        friction: 10,
+        tension: 70,
+      }).start(() => {
+        animatingRef.current = false;
+      });
+    });
+  }, [page, pageCount, windowWidth, swipeAnim, onChange]);
+
   const swipeHandlers = useMemo(() => {
     if (!enabled || pageCount <= 1) return {};
     return PanResponder.create({
@@ -114,32 +150,7 @@ export function useFlatPageSwipe({
           return;
         }
 
-        const direction = Math.sign(target - page);
-        const slideOut = getFlatPageSwipeSlideOut(direction, gesture.dx, windowWidth);
-        animatingRef.current = true;
-        // 1) 旧页沿手势方向滑出；2) 换页；3) 新页从反侧滑入。
-        // 全程保持单向位移，不会先弹回原点再突然切换。
-        Animated.timing(swipeAnim, {
-          toValue: slideOut,
-          duration: 180,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }).start(({ finished }) => {
-          if (!finished) {
-            animatingRef.current = false;
-            return;
-          }
-          swipeAnim.setValue(getFlatPageSwipeSlideIn(direction, windowWidth));
-          onChange(target);
-          Animated.spring(swipeAnim, {
-            toValue: 0,
-            useNativeDriver: true,
-            friction: 10,
-            tension: 70,
-          }).start(() => {
-            animatingRef.current = false;
-          });
-        });
+        animateToPage(target, gesture.dx);
       },
       onPanResponderTerminate: () => {
         Animated.spring(swipeAnim, {
@@ -150,8 +161,8 @@ export function useFlatPageSwipe({
         }).start();
       },
     }).panHandlers;
-  }, [enabled, page, pageCount, onChange, swipeAnim, windowWidth]);
-  return { swipeHandlers, swipeAnim };
+  }, [enabled, page, pageCount, animateToPage, swipeAnim]);
+  return { swipeHandlers, swipeAnim, animateToPage };
 }
 
 export function FlatPager({
