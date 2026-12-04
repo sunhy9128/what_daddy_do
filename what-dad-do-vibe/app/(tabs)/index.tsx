@@ -324,27 +324,27 @@ export default function HomeScreen() {
           </View>
           {bumpEntry && (
             <View style={styles.topCard}>
-              <View style={styles.topCardBody}>
-                <View style={styles.topCardIconCol}>
-                  <Ionicons name={bumpEntry.iconName} size={36} color={colors.accent} allowFontScaling={false} />
-                </View>
-                <View style={styles.topCardInfo}>
-                  <Text style={styles.bumpFruit} maxFontSizeMultiplier={MAX_FONT_SCALE}>像 {bumpEntry.fruit} 一样大</Text>
+              <View style={styles.bumpHeader}>
+                <View style={styles.bumpHeaderText}>
                   <Text style={styles.bumpWeekSm} maxFontSizeMultiplier={MAX_FONT_SCALE}>第 {state.weeksPregnant} 周</Text>
-                  <View style={styles.bumpMeta}>
-                    <View style={styles.bumpMetaItem}>
-                      <Text style={styles.bumpMetaLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>身长</Text>
-                      <Text style={styles.bumpMetaValue} maxFontSizeMultiplier={MAX_FONT_SCALE}>{bumpEntry.lengthCm} cm</Text>
-                    </View>
-                    <View style={styles.bumpMetaDivider} />
-                    <View style={styles.bumpMetaItem}>
-                      <Text style={styles.bumpMetaLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>体重</Text>
-                      <Text style={styles.bumpMetaValue} maxFontSizeMultiplier={MAX_FONT_SCALE}>{bumpEntry.weightG} g</Text>
-                    </View>
-                  </View>
-                  <Text style={styles.bumpDesc} maxFontSizeMultiplier={MAX_FONT_SCALE}>{bumpEntry.description}</Text>
+                  <Text style={styles.bumpFruit} maxFontSizeMultiplier={MAX_FONT_SCALE}>像 {bumpEntry.fruit} 一样大</Text>
+                </View>
+                <View style={styles.bumpIconWrap}>
+                  <Ionicons name={bumpEntry.iconName} size={32} color={colors.accent} allowFontScaling={false} />
                 </View>
               </View>
+              <View style={styles.bumpMeta}>
+                <View style={styles.bumpMetaItem}>
+                  <Text style={styles.bumpMetaLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>身长</Text>
+                  <Text style={styles.bumpMetaValue} maxFontSizeMultiplier={MAX_FONT_SCALE}>{bumpEntry.lengthCm} cm</Text>
+                </View>
+                <View style={styles.bumpMetaDivider} />
+                <View style={styles.bumpMetaItem}>
+                  <Text style={styles.bumpMetaLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>体重</Text>
+                  <Text style={styles.bumpMetaValue} maxFontSizeMultiplier={MAX_FONT_SCALE}>{bumpEntry.weightG} g</Text>
+                </View>
+              </View>
+              <Text style={styles.bumpDesc} maxFontSizeMultiplier={MAX_FONT_SCALE}>{bumpEntry.description}</Text>
             </View>
           )}
         </View>
