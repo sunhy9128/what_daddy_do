@@ -326,7 +326,6 @@ export default function HomeScreen() {
             <View style={styles.topCard}>
               <View style={styles.bumpHeader}>
                 <View style={styles.bumpHeaderText}>
-                  <Text style={styles.bumpWeekSm} maxFontSizeMultiplier={MAX_FONT_SCALE}>第 {state.weeksPregnant} 周</Text>
                   <Text style={styles.bumpFruit} maxFontSizeMultiplier={MAX_FONT_SCALE}>像 {bumpEntry.fruit} 一样大</Text>
                 </View>
                 <View style={styles.bumpIconWrap}>
