@@ -5,7 +5,7 @@
  * 颜色随主题变化，因此以工厂函数导出，页面内 useMemo 缓存。
  */
 import { StyleSheet, Platform } from 'react-native';
-import { radius, spacing, shadows, typography, type ColorScheme } from '../../src/styles/tokens';
+import { radius, spacing, shadows, typography, type ColorScheme } from '../../styles/tokens';
 
 export function createTasksStyles(colors: ColorScheme) {
   return StyleSheet.create({

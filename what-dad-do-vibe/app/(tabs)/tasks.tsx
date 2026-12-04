@@ -14,9 +14,9 @@ import { spacing, MAX_FONT_SCALE } from '../../src/styles/tokens';
 import { Ionicons } from '@expo/vector-icons';
 import * as Linking from 'expo-linking';
 import { TaskCalendar } from '../../src/components/tools/TaskCalendar';
-import { createTasksStyles } from './tasks.styles';
-import { AddTaskModal, type TaskTypeOption, type TaskTypeValue } from './tasks/AddTaskModal';
-import { TaskInfoModal } from './tasks/TaskInfoModal';
+import { createTasksStyles } from '../../src/components/tasks/tasks.styles';
+import { AddTaskModal, type TaskTypeOption, type TaskTypeValue } from '../../src/components/tasks/AddTaskModal';
+import { TaskInfoModal } from '../../src/components/tasks/TaskInfoModal';
 
 // 孕期阶段顺序（用于判断是否为已过阶段）
 const STAGE_ORDER: PregnancyStage[] = ['preconception', 'first', 'second', 'third', 'postpartum'];

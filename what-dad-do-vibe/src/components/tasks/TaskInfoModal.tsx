@@ -5,11 +5,11 @@
  */
 import { Modal, View, Text, TextInput, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, Tag } from '../../../src/components/atoms';
-import { DatePicker } from '../../../src/components/DatePicker';
-import { Task } from '../../../src/context/AppContext';
-import { spacing } from '../../../src/styles/tokens';
-import type { TasksStyles } from '../tasks.styles';
+import { Button, Tag } from '../atoms';
+import { DatePicker } from '../DatePicker';
+import { Task } from '../../context/AppContext';
+import { spacing } from '../../styles/tokens';
+import type { TasksStyles } from './tasks.styles';
 import type { TaskTypeOption, TaskTypeValue } from './AddTaskModal';
 
 interface TaskInfoModalProps {

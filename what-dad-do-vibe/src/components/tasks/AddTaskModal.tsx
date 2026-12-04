@@ -5,11 +5,11 @@
  */
 import { Modal, View, Text, TextInput, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Button } from '../../../src/components/atoms';
-import { DatePicker } from '../../../src/components/DatePicker';
-import { spacing } from '../../../src/styles/tokens';
-import { createTasksStyles, type TasksStyles } from '../tasks.styles';
-import { useColors } from '../../../src/context/ThemeContext';
+import { Button } from '../atoms';
+import { DatePicker } from '../DatePicker';
+import { spacing } from '../../styles/tokens';
+import { createTasksStyles, type TasksStyles } from './tasks.styles';
+import { useColors } from '../../context/ThemeContext';
 
 export type TaskTypeValue = 'checkin' | 'prenatal' | 'daily';
 
