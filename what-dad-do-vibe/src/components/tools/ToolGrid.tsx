@@ -353,6 +353,7 @@ export function ToolGrid({ tools, currentStage, onToolPress, onAddTool, onRemove
     },
     pickerTitle: {
       ...typography.title3,
+      color: colors.fg,
       fontWeight: '700',
       marginBottom: spacing.lg,
     },
@@ -369,7 +370,7 @@ export function ToolGrid({ tools, currentStage, onToolPress, onAddTool, onRemove
       paddingVertical: spacing.md,
     },
     pickerItemInfo: { flex: 1 },
-    pickerItemName: { ...typography.callout, fontWeight: '600' },
+    pickerItemName: { ...typography.callout, color: colors.fg, fontWeight: '600' },
     pickerItemDesc: { ...typography.footnote, color: colors.muted, marginTop: 2 },
     pickerPagination: {
       flexDirection: 'row',

@@ -97,7 +97,7 @@ export function VaccineTracker({ userId, expanded }: { userId: string; babyGende
     // 弹窗
     overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.xl },
     modal: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.xl, width: '100%', maxWidth: 360 },
-    modalTitle: { ...typography.title3, fontWeight: '700', marginBottom: spacing.md },
+    modalTitle: { ...typography.title3, fontWeight: '700', color: colors.fg, marginBottom: spacing.md },
     modalHint: { ...typography.footnote, color: colors.fgSecondary, marginBottom: spacing.md },
     dateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, marginBottom: spacing.lg },
     dateField: { alignItems: 'center' },
