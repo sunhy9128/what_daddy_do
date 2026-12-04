@@ -10,7 +10,7 @@ import { useAuth } from '../../src/context/AuthContext';
 import { getPresetItemsByPeriods, getUserPreparations, setUserPreparation, getPsychologicalSupportByPeriods, getDailyTipsByStage } from '../../src/lib/api';
 import { PresetItem, UserPreparation, PsychologicalSupport, DailyTip } from '../../src/lib/supabase';
 import { getFallbackDailyTip } from '../../src/lib/fallback-daily-tips';
-import { countPreparedItems } from '../../src/lib/preparation-progress';
+import { countUnpreparedItems } from '../../src/lib/preparation-progress';
 import { useColors, useTheme } from '../../src/context/ThemeContext';
 import { spacing, typography, MAX_FONT_SCALE } from '../../src/styles/tokens';
 import { STAGES } from '../../src/lib/stages';
@@ -142,8 +142,8 @@ export default function HomeScreen() {
     return presetItems.filter(item => !hidden.has(item.id));
   }, [presetItems, userPreparations]);
 
-  const preparedItemCount = useMemo(
-    () => countPreparedItems(visiblePresetItems, userPreparations),
+  const unpreparedItemCount = useMemo(
+    () => countUnpreparedItems(visiblePresetItems, userPreparations),
     [visiblePresetItems, userPreparations],
   );
 
@@ -415,12 +415,12 @@ export default function HomeScreen() {
                 onPress={openPrepPanel}
                 activeOpacity={0.7}
                 accessibilityRole="button"
-                accessibilityLabel={`物品准备，已完成 ${preparedItemCount} 项，共 ${visiblePresetItems.length} 项`}
+                accessibilityLabel={`物品准备，未完成 ${unpreparedItemCount} 项，共 ${visiblePresetItems.length} 项`}
               >
                 <Ionicons name="bag-handle-outline" size={18} color={colors.accent} allowFontScaling={false} />
                 <Text style={styles.sectionBtnTitle} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>物品准备</Text>
                 <View style={styles.sectionBtnBadge}>
-                  <Text style={styles.sectionBtnBadgeText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{preparedItemCount}/{visiblePresetItems.length}</Text>
+                  <Text style={styles.sectionBtnBadgeText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{unpreparedItemCount}/{visiblePresetItems.length}</Text>
                 </View>
               </TouchableOpacity>
             )}

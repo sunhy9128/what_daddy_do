@@ -1,10 +1,11 @@
 /**
  * 首页物品准备进度统计测试
  *
- * 口径：只看当前可见物品；prepared 计入完成，not_needed 不在分母中。
+ * 口径：只看当前可见物品；prepared 视为已完成，not_needed 不在分母中，
+ * 其余状态（含未准备记录）计入未完成数。
  */
 import type { PresetItem, UserPreparation } from '../supabase';
-import { countPreparedItems } from '../preparation-progress';
+import { countUnpreparedItems } from '../preparation-progress';
 
 const ITEMS: PresetItem[] = [
   {
@@ -33,29 +34,29 @@ function prep(itemId: string, status: UserPreparation['status']): UserPreparatio
   };
 }
 
-describe('countPreparedItems', () => {
-  it('统计可见物品中 prepared 的数量', () => {
-    expect(countPreparedItems(ITEMS, [prep('item-1', 'prepared')])).toBe(1);
+describe('countUnpreparedItems', () => {
+  it('prepared 的可见物品不计入未完成数', () => {
+    expect(countUnpreparedItems(ITEMS, [prep('item-1', 'prepared')])).toBe(1);
   });
 
-  it('not_prepared 不计入完成数', () => {
-    expect(countPreparedItems(ITEMS, [prep('item-1', 'not_prepared')])).toBe(0);
+  it('not_prepared 计入未完成数', () => {
+    expect(countUnpreparedItems(ITEMS, [prep('item-1', 'not_prepared')])).toBe(2);
   });
 
   it('已被标记 not_needed 的物品不计入分母', () => {
     const visible = ITEMS.filter(item => item.id !== 'item-2');
-    expect(countPreparedItems(visible, [
+    expect(countUnpreparedItems(visible, [
       prep('item-1', 'prepared'),
       prep('item-2', 'prepared'),
-    ])).toBe(1);
+    ])).toBe(0);
   });
 
   it('状态变化后计数同步变化', () => {
-    expect(countPreparedItems(ITEMS, [prep('item-1', 'prepared')])).toBe(1);
-    expect(countPreparedItems(ITEMS, [prep('item-1', 'not_prepared')])).toBe(0);
+    expect(countUnpreparedItems(ITEMS, [prep('item-1', 'prepared')])).toBe(1);
+    expect(countUnpreparedItems(ITEMS, [prep('item-1', 'not_prepared')])).toBe(2);
   });
 
-  it('没有准备记录时返回 0', () => {
-    expect(countPreparedItems(ITEMS, [])).toBe(0);
+  it('没有准备记录时全部视为未完成', () => {
+    expect(countUnpreparedItems(ITEMS, [])).toBe(2);
   });
 });
