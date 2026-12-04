@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Platform, Modal, TextInput, Animated, PixelRatio, useWindowDimensions } from 'react-native';
+import { SvgXml } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Link, useRouter } from 'expo-router';
@@ -328,9 +329,7 @@ export default function HomeScreen() {
                 <View style={styles.bumpHeaderText}>
                   <Text style={styles.bumpFruit} maxFontSizeMultiplier={MAX_FONT_SCALE}>像 {bumpEntry.fruit} 一样大</Text>
                 </View>
-                <View style={styles.bumpIconWrap}>
-                  <Ionicons name={bumpEntry.iconName} size={32} color={colors.accent} allowFontScaling={false} />
-                </View>
+                <SvgXml xml={bumpEntry.image} width={44} height={44} style={styles.bumpFoodImage} />
               </View>
               <View style={styles.bumpMeta}>
                 <View style={styles.bumpMetaItem}>

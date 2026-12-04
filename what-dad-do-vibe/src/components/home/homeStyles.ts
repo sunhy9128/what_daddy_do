@@ -346,22 +346,18 @@ export function createHomeStyles(
     minWidth: 0,
     justifyContent: 'center',
   },
-  bumpIconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.accentLight,
+  bumpFoodImage: {
+    borderRadius: radius.sm,
+    backgroundColor: colors.surface,
     borderWidth: 0.5,
-    borderColor: colors.accentDark,
+    borderColor: colors.border,
     flexShrink: 0,
   },
   bumpFruit: {
-    ...typography.title3,
+    ...typography.callout,
+    fontSize: 16,
     fontWeight: '700',
     color: colors.fg,
-    marginTop: 3,
   },
   bumpMeta: {
     flexDirection: 'row',

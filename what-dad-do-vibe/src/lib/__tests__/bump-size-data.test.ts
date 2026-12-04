@@ -42,10 +42,10 @@ describe('BUMP_SIZE_DATA', () => {
     }
   });
 
-  it('iconName 字段是有效的 Ionicons glyph key', () => {
+  it('image 字段是内联 SVG 字符串', () => {
     for (const entry of BUMP_SIZE_DATA) {
-      expect(typeof entry.iconName).toBe('string');
-      expect(entry.iconName.length).toBeGreaterThan(0);
+      expect(typeof entry.image).toBe('string');
+      expect(entry.image).toContain('<svg');
     }
   });
 
