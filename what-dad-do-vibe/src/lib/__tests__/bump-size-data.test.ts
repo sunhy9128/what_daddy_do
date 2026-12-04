@@ -42,10 +42,13 @@ describe('BUMP_SIZE_DATA', () => {
     }
   });
 
-  it('image 字段是内联 SVG 字符串', () => {
+  it('image 字段是像素风内联 SVG 字符串', () => {
     for (const entry of BUMP_SIZE_DATA) {
       expect(typeof entry.image).toBe('string');
       expect(entry.image).toContain('<svg');
+      expect(entry.image).toContain('viewBox="0 0 22 22"');
+      expect(entry.image).toContain('shape-rendering="crispEdges"');
+      expect(entry.image).not.toMatch(/<path\b/i);
     }
   });
 
