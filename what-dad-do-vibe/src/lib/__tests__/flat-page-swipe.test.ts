@@ -1,10 +1,13 @@
 /**
- * 平铺翻页手势判定测试
+ * 平铺翻页手势与切页动画测试
  *
- * 横向滑动时跟手位移，松手后按阈值决定切页或回弹。
+ * - 横向滑动阈值判定：跟手、切页、边界回弹
+ * - 切页动画的连续位移：旧页滑出到边缘 -> 换页 -> 新页从另一侧滑入
  */
 import {
   getFlatPageSwipeTarget,
+  getFlatPageSwipeSlideOut,
+  getFlatPageSwipeSlideIn,
   shouldClaimFlatPageSwipe,
   FLAT_SWIPE_TRIGGER,
 } from '../flat-page-swipe';
@@ -42,5 +45,22 @@ describe('getFlatPageSwipeTarget', () => {
 
   it('末页左滑不越界', () => {
     expect(getFlatPageSwipeTarget(-FLAT_SWIPE_TRIGGER, 2, 3)).toBe(2);
+  });
+});
+
+describe('切页动画位移', () => {
+  it('下一页：旧页滑出到左侧，新页从右侧滑入', () => {
+    expect(getFlatPageSwipeSlideOut(1, -80)).toBeLessThan(0);
+    expect(getFlatPageSwipeSlideIn(1)).toBeGreaterThan(0);
+  });
+
+  it('上一页：旧页滑出到右侧，新页从左侧滑入', () => {
+    expect(getFlatPageSwipeSlideOut(-1, 80)).toBeGreaterThan(0);
+    expect(getFlatPageSwipeSlideIn(-1)).toBeLessThan(0);
+  });
+
+  it('切页方向与松手时的位移方向一致', () => {
+    expect(Math.sign(getFlatPageSwipeSlideOut(1, -80))).toBe(Math.sign(-80));
+    expect(Math.sign(getFlatPageSwipeSlideOut(-1, 80))).toBe(Math.sign(80));
   });
 });
