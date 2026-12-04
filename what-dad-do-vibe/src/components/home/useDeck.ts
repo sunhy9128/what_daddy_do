@@ -70,7 +70,7 @@ export function useDeck<T>(items: readonly T[], panelVisible: boolean, swipeEnab
     () => items.slice(safePage * flatPerPage, (safePage + 1) * flatPerPage),
     [items, safePage, flatPerPage],
   );
-  const swipeHandlers = useFlatPageSwipe({
+  const { swipeHandlers, swipeAnim } = useFlatPageSwipe({
     enabled: flat && swipeEnabled,
     page: safePage,
     pageCount,
@@ -133,7 +133,7 @@ export function useDeck<T>(items: readonly T[], panelVisible: boolean, swipeEnab
     // 牌堆状态
     deckIndex, deckExiting, deckExit, deckItems, advance, advanceWith,
     // 平铺状态
-    flat, page: safePage, setPage, pageCount, pageItems, swipeHandlers, toggleMode,
+    flat, page: safePage, setPage, pageCount, pageItems, swipeHandlers, swipeAnim, toggleMode,
     // 浮层动画
     panelAnim, modeAnim,
   };

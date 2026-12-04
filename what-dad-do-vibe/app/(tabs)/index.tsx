@@ -543,6 +543,7 @@ export default function HomeScreen() {
         flat={urgentDeck.flat}
         wide={urgentDeck.flat}
         swipeHandlers={urgentDeck.swipeHandlers}
+        swipeAnim={urgentDeck.swipeAnim}
         flatPanelMaxH={flatPanelMaxH}
         styles={styles}
         modeAnimatedContent={state.urgentNotes.length === 0 ? (
@@ -632,6 +633,7 @@ export default function HomeScreen() {
         flat={prepDeck.flat}
         wide={prepDeck.flat}
         swipeHandlers={prepDeck.swipeHandlers}
+        swipeAnim={prepDeck.swipeAnim}
         flatPanelMaxH={flatPanelMaxH}
         styles={styles}
         modeAnimatedContent={prepDeck.flat ? (
@@ -711,6 +713,7 @@ export default function HomeScreen() {
         wide={supportDeck.flat && !selectedTip}
         scrollable={!!selectedTip}
         swipeHandlers={supportDeck.swipeHandlers}
+        swipeAnim={supportDeck.swipeAnim}
         flatPanelMaxH={flatPanelMaxH}
         styles={styles}
         modeAnimatedContent={selectedTip ? (

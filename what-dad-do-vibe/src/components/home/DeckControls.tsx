@@ -1,7 +1,11 @@
-import { useMemo } from 'react';
-import { PanResponder, StyleSheet, Text, TouchableOpacity, View, type ViewProps } from 'react-native';
+import { useMemo, useRef } from 'react';
+import { Animated, PanResponder, StyleSheet, Text, TouchableOpacity, View, type ViewProps } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { MAX_FONT_SCALE, radius, spacing, typography } from '../../styles/tokens';
+import {
+  getFlatPageSwipeTarget,
+  shouldClaimFlatPageSwipe,
+} from '../../lib/flat-page-swipe';
 
 const deckToggleStyles = StyleSheet.create({
   toggle: {
@@ -69,10 +73,7 @@ const flatPagerStyles = StyleSheet.create({
   },
 });
 
-const FLAT_SWIPE_CLAIM = 14;
-const FLAT_SWIPE_TRIGGER = 48;
-
-// 平铺展开页左右滑动翻页：只在明显横向拖动时接管，纵向滚动与卡片自身滑动手势不受影响
+// 平铺展开页左右滑动翻页：横向拖动时内容跟手，松手后弹性切页或回弹
 export function useFlatPageSwipe({
   enabled,
   page,
@@ -83,22 +84,41 @@ export function useFlatPageSwipe({
   page: number;
   pageCount: number;
   onChange: (page: number) => void;
-}): Partial<ViewProps> {
-  return useMemo(() => {
+}): { swipeHandlers: Partial<ViewProps>; swipeAnim: Animated.Value } {
+  const swipeAnim = useRef(new Animated.Value(0)).current;
+  const swipeHandlers = useMemo(() => {
     if (!enabled || pageCount <= 1) return {};
     return PanResponder.create({
       onMoveShouldSetPanResponder: (_event, gesture) =>
-        Math.abs(gesture.dx) > FLAT_SWIPE_CLAIM &&
-        Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.2,
+        shouldClaimFlatPageSwipe(gesture.dx, gesture.dy),
+      onPanResponderMove: (_event, gesture) => {
+        // 边界页反方向拖动时阻尼减半，给出"到头了"的反馈
+        const atStart = page === 0 && gesture.dx > 0;
+        const atEnd = page === pageCount - 1 && gesture.dx < 0;
+        swipeAnim.setValue(atStart || atEnd ? gesture.dx / 2 : gesture.dx);
+      },
       onPanResponderRelease: (_event, gesture) => {
-        if (gesture.dx <= -FLAT_SWIPE_TRIGGER && page < pageCount - 1) {
-          onChange(page + 1);
-        } else if (gesture.dx >= FLAT_SWIPE_TRIGGER && page > 0) {
-          onChange(page - 1);
-        }
+        const target = getFlatPageSwipeTarget(gesture.dx, page, pageCount);
+        Animated.spring(swipeAnim, {
+          toValue: 0,
+          useNativeDriver: true,
+          friction: 9,
+          tension: 85,
+        }).start(() => {
+          if (target !== page) onChange(target);
+        });
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(swipeAnim, {
+          toValue: 0,
+          useNativeDriver: true,
+          friction: 9,
+          tension: 85,
+        }).start();
       },
     }).panHandlers;
-  }, [enabled, page, pageCount, onChange]);
+  }, [enabled, page, pageCount, onChange, swipeAnim]);
+  return { swipeHandlers, swipeAnim };
 }
 
 export function FlatPager({

@@ -22,6 +22,7 @@ export function CardOverlay({
   wide,
   scrollable,
   swipeHandlers,
+  swipeAnim,
   flatPanelMaxH,
   styles,
   modeAnimatedContent,
@@ -37,6 +38,7 @@ export function CardOverlay({
   /** 详情等额外内容需要滚动时置 true */
   scrollable?: boolean;
   swipeHandlers: Partial<ViewProps>;
+  swipeAnim: Animated.Value;
   flatPanelMaxH: number;
   styles: CardOverlayStyles;
   modeAnimatedContent: ReactNode;
@@ -77,7 +79,10 @@ export function CardOverlay({
                 <Animated.View
                   style={{
                     opacity: modeAnim,
-                    transform: [{ scale: modeAnim.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }],
+                    transform: [
+                      { translateX: swipeAnim },
+                      { scale: modeAnim.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) },
+                    ],
                   }}
                 >
                   {modeAnimatedContent}
