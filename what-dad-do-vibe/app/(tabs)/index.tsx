@@ -11,6 +11,7 @@ import { getPresetItemsByPeriods, getUserPreparations, setUserPreparation, getPs
 import { PresetItem, UserPreparation, PsychologicalSupport, DailyTip } from '../../src/lib/supabase';
 import { getFallbackDailyTip } from '../../src/lib/fallback-daily-tips';
 import { countUnpreparedItems } from '../../src/lib/preparation-progress';
+import { orderItemsByUnpreparedFirst } from '../../src/lib/preparation-order';
 import { useColors, useTheme } from '../../src/context/ThemeContext';
 import { spacing, typography, MAX_FONT_SCALE } from '../../src/styles/tokens';
 import { STAGES } from '../../src/lib/stages';
@@ -147,7 +148,11 @@ export default function HomeScreen() {
     [visiblePresetItems, userPreparations],
   );
 
-  const prepDeck = useDeck(visiblePresetItems, showPrepPanel);
+  const orderedPresetItems = useMemo(
+    () => orderItemsByUnpreparedFirst(visiblePresetItems, userPreparations),
+    [visiblePresetItems, userPreparations],
+  );
+  const prepDeck = useDeck(orderedPresetItems, showPrepPanel);
   const supportDeck = useDeck(supportTips, showSupportPanel, !selectedTip);
 
   const openPrepPanel = () => setShowPrepPanel(true);
