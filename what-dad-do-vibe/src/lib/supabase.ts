@@ -8,7 +8,7 @@ const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://bckqyruxcus
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
 if (!supabaseAnonKey) {
-  throw new Error('缺少 EXPO_PUBLIC_SUPABASE_ANON_KEY，请在项目根目录 .env.local 中配置后重试（该文件已被 gitignore）。');
+  throw new Error('缺少 EXPO_PUBLIC_SUPABASE_ANON_KEY：本地请在 .env.local 配置，EAS 云端构建需在 EAS 项目环境变量中配置（.env.local 已被 gitignore，不会上传）。');
 }
 
 /**
