@@ -137,6 +137,7 @@ Toolbar 是一个**运行时插件化**的 UI，顺序/启用状态存 AsyncStor
 ## 关键 Watch-outs
 
 - **Supabase RLS 阻挡脚本写入** — seed 脚本用 anon key 跑会被 RLS 拒绝；**数据迁移只能通过 Supabase Dashboard SQL Editor**，不要尝试在 CI/本地脚本里 insert
+- **EAS 构建必须有 `EXPO_PUBLIC_SUPABASE_ANON_KEY`** — `.env.local` 被 gitignore，不会上传到 EAS，变量须配置在 EAS 项目环境变量里（production/preview/development 均已配置）；缺失会导致 release APK 启动即闪退。`npm run check:release-env` 可本地预检，EAS 上由 `eas-build-post-install` 钩子在构建早期拦截
 - **RLS 在 web 上的 Alert** — `Alert.alert` 在 RN Web 不支持 button callback，web 处理器用 `window.confirm()`
 - **Confetti 动画** — `src/components/Confetti.tsx` 用 `translateY` transform 而非 `top`，`useNativeDriver: true` 要求
 - **无 SVG 依赖** — `GrowthChart.tsx` 纯 View 渲染；react-native-svg / gifted-charts 已随被砍工具一起从依赖移除

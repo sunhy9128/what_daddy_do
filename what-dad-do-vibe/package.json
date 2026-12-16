@@ -14,7 +14,9 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
-    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md}\""
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md}\"",
+    "check:release-env": "node scripts/check-release-env.js --dotenv",
+    "eas-build-post-install": "node scripts/check-release-env.js"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
