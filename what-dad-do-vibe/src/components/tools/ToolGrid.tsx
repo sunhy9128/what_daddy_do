@@ -17,13 +17,12 @@ interface ToolGridItem {
 
 interface ToolGridProps {
   tools: ToolGridItem[];
-  currentStage?: string;
   onToolPress: (toolId: string) => void;
   onAddTool: (toolId: string) => void;
   onRemoveTool?: (instanceId: string) => void;
 }
 
-export function ToolGrid({ tools, currentStage, onToolPress, onAddTool, onRemoveTool }: ToolGridProps) {
+export function ToolGrid({ tools, onToolPress, onAddTool, onRemoveTool }: ToolGridProps) {
   const colors = useColors();
   const [showPicker, setShowPicker] = useState(false);
   const [page, setPage] = useState(0);
@@ -86,12 +85,8 @@ export function ToolGrid({ tools, currentStage, onToolPress, onAddTool, onRemove
 
   const activeToolIds = useMemo(() => new Set(tools.map(t => t.toolId)), [tools]);
   const availableToAdd = useMemo(
-    () => AVAILABLE_TOOLS.filter(t => {
-      if (activeToolIds.has(t.id)) return false;
-      if (t.hideInStages && currentStage && t.hideInStages.includes(currentStage)) return false;
-      return true;
-    }),
-    [activeToolIds, currentStage]
+    () => AVAILABLE_TOOLS.filter(t => !activeToolIds.has(t.id)),
+    [activeToolIds]
   );
 
   // ─── 分页计算 ───

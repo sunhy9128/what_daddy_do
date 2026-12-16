@@ -24,21 +24,21 @@ export type ToolComponent = FC<{
 }>;
 
 export const AVAILABLE_TOOLS: ToolDefinition[] = [
-  { id: 'feeding-timer', name: '喂奶计时器', icon: 'timer-outline', description: '记录每次喂奶时间', hideInStages: ['preconception', 'first', 'second', 'third'] },
-  { id: 'growth-tracker', name: '宝宝身高体重', icon: 'trending-up-outline', description: '宝宝身高体重生长曲线', hideInStages: ['preconception', 'first', 'second', 'third'] },
-  { id: 'vaccine-tracker', name: '疫苗本', icon: 'medkit-outline', description: '疫苗接种记录和提醒', hideInStages: ['preconception', 'first', 'second', 'third'] },
-  { id: 'vaccine-calendar', name: '疫苗日历', icon: 'calendar-outline', description: '按月查看疫苗接种时间线', hideInStages: ['preconception', 'first', 'second', 'third'] },
+  { id: 'feeding-timer', name: '喂奶计时器', icon: 'timer-outline', description: '记录每次喂奶时间' },
+  { id: 'growth-tracker', name: '宝宝身高体重', icon: 'trending-up-outline', description: '宝宝身高体重生长曲线' },
+  { id: 'vaccine-tracker', name: '疫苗本', icon: 'medkit-outline', description: '疫苗接种记录和提醒' },
+  { id: 'vaccine-calendar', name: '疫苗日历', icon: 'calendar-outline', description: '按月查看疫苗接种时间线' },
   { id: 'food-safety', name: '食物禁忌', icon: 'restaurant-outline', description: '孕期+婴儿食物安全查询' },
-  { id: 'prenatal-timeline', name: '产检时间轴', icon: 'checkmark-circle-outline', description: '标准产检流程及完成进度', hideInStages: ['postpartum'] },
-  { id: 'contraction-timer', name: '宫缩计时器', icon: 'fitness-outline', description: '记录宫缩持续时间和间隔', hideInStages: ['postpartum'] },
-  { id: 'kick-counter', name: '胎动计数器', icon: 'pulse-outline', description: '记录胎动次数和时段', hideInStages: ['postpartum'] },
-  { id: 'hospital-bag', name: '待产包清单', icon: 'bag-check-outline', description: '待产物品准备清单及进度', hideInStages: ['preconception', 'first', 'second'] },
+  { id: 'prenatal-timeline', name: '产检时间轴', icon: 'checkmark-circle-outline', description: '标准产检流程及完成进度' },
+  { id: 'contraction-timer', name: '宫缩计时器', icon: 'fitness-outline', description: '记录宫缩持续时间和间隔' },
+  { id: 'kick-counter', name: '胎动计数器', icon: 'pulse-outline', description: '记录胎动次数和时段' },
+  { id: 'hospital-bag', name: '待产包清单', icon: 'bag-check-outline', description: '待产物品准备清单及进度' },
   { id: 'medication-safety', name: '用药安全', icon: 'medical-outline', description: '孕期用药禁忌查询，搜药品名/商品名' },
-  { id: 'baby-medication-safety', name: '婴儿用药', icon: 'bandage-outline', description: '婴幼儿用药禁忌查询，按月龄筛选', hideInStages: ['preconception', 'first', 'second', 'third'] },
-  { id: 'baby-food-recipe', name: '辅食食谱库', icon: 'nutrition-outline', description: '按月龄查找辅食食谱', hideInStages: ['preconception', 'first', 'second', 'third'] },
-  { id: 'child-checkup', name: '儿童保健', icon: 'medical-outline', description: '记录42天体检、半年、一年等儿童保健检查', hideInStages: ['preconception', 'first', 'second', 'third'] },
-  { id: 'dad-delivery-prep', name: '爸爸分娩准备', icon: 'man-outline', description: '爸爸专属分娩准备清单', hideInStages: ['postpartum'] },
-  { id: 'book-recommendations', name: '书籍推荐', icon: 'book-outline', description: '按宝宝年龄推荐绘本与家长书单', hideInStages: ['preconception', 'first', 'second', 'third'] },
+  { id: 'baby-medication-safety', name: '婴儿用药', icon: 'bandage-outline', description: '婴幼儿用药禁忌查询，按月龄筛选' },
+  { id: 'baby-food-recipe', name: '辅食食谱库', icon: 'nutrition-outline', description: '按月龄查找辅食食谱' },
+  { id: 'child-checkup', name: '儿童保健', icon: 'medical-outline', description: '记录42天体检、半年、一年等儿童保健检查' },
+  { id: 'dad-delivery-prep', name: '爸爸分娩准备', icon: 'man-outline', description: '爸爸专属分娩准备清单' },
+  { id: 'book-recommendations', name: '书籍推荐', icon: 'book-outline', description: '按宝宝年龄推荐绘本与家长书单' },
 ];
 
 export const TOOL_COMPONENTS: Record<string, ToolComponent> = {

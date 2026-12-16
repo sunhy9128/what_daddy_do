@@ -449,7 +449,6 @@ export default function HomeScreen() {
         <View>
           <ToolGrid
             tools={activeTools}
-            currentStage={state.stage}
             onToolPress={(toolId) => router.push(`/tool-detail?toolId=${toolId}`)}
             onAddTool={(toolId) => {
               if (activeTools.some(t => t.toolId === toolId)) return;

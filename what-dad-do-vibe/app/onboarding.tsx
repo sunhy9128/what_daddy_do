@@ -19,7 +19,6 @@ import { useApp } from '../src/context/AppContext';
 import { useColors } from '../src/context/ThemeContext';
 import { spacing, typography, radius, MAX_FONT_SCALE } from '../src/styles/tokens';
 import { AVAILABLE_TOOLS } from '../src/components/tools/registry';
-import { ToolDefinition } from '../src/components/tools/ToolBase';
 import { initializeActiveTools, saveOnboardingCompleted, StoredToolInstance } from '../src/lib/storage';
 import { getDefaultToolIds } from '../src/lib/onboardingTools';
 
@@ -53,17 +52,11 @@ export default function OnboardingScreen() {
   useEffect(() => {
     if (state.loading || defaultsAppliedRef.current) return;
     defaultsAppliedRef.current = true;
-    setPickedIds(new Set(getDefaultToolIds(state.stage, AVAILABLE_TOOLS)));
+    setPickedIds(new Set(getDefaultToolIds(AVAILABLE_TOOLS)));
   }, [state.loading, state.stage]);
 
-  // 当前阶段可见的工具（用于第 2 步推荐）
-  const visibleTools: ToolDefinition[] = useMemo(() => {
-    const currentStage = state.stage;
-    return AVAILABLE_TOOLS.filter(t => {
-      if (!t.hideInStages) return true;
-      return !t.hideInStages.includes(currentStage as 'preconception' | 'first' | 'second' | 'third' | 'postpartum');
-    });
-  }, [state.stage]);
+  // 所有阶段都可选择全部工具
+  const visibleTools = useMemo(() => AVAILABLE_TOOLS, []);
 
   const styles = useMemo(() => StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.bg },
